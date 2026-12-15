@@ -143,6 +143,11 @@
     @apply border border-grid bg-panel font-mono text-sm;
   }
 
+  :root {
+    --fractal-site-chrome: 5.75rem;
+    --fractal-mobile-nav: 3.25rem;
+  }
+
   .fractal-readable-panel {
     background-color: rgb(var(--color-panel));
     border: 1px solid rgb(var(--color-grid));

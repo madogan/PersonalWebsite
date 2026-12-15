@@ -19,6 +19,7 @@ import { FRACTAL_HOME_LEVEL_COUNT } from '@/lib/fractal-flow/constants'
 import { FractalReadablePanel } from '@/components/fractal/fractal-readable-panel'
 import { FractalLevelNav } from '@/components/fractal/fractal-level-nav'
 import { useFractalPalette } from '@/components/fractal/use-fractal-palette'
+import { useFractalStageMetrics } from '@/hooks/use-fractal-stage-metrics'
 import { MotifBackdrop } from '@/components/motifs/motif-backdrop'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { cn } from '@/lib/utils'
@@ -44,8 +45,8 @@ export function FractalHomeShell({
   const [activeLevel, setActiveLevel] = useState(0)
   const [panelOpacity, setPanelOpacity] = useState(1)
   const [exited, setExited] = useState(false)
-  const [navVisible, setNavVisible] = useState(true)
-  const navRevealTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useFractalStageMetrics(stageRef)
 
   const levels = useMemo(
     () =>
@@ -71,8 +72,6 @@ export function FractalHomeShell({
       onState: (s) => {
         setActiveLevel(s.settledLevel)
         setPanelOpacity(s.panelOpacity)
-        if (s.panelOpacity < 0.25) setNavVisible(false)
-        else if (s.isSettled) setNavVisible(true)
       },
     })
     controllerRef.current = controller
@@ -98,23 +97,6 @@ export function FractalHomeShell({
   }, [fractalEnabled, palette])
 
   useEffect(() => {
-    const stage = stageRef.current
-    if (!stage || !fractalEnabled) return
-
-    const onPanelScroll = (): void => {
-      setNavVisible(false)
-      if (navRevealTimer.current) clearTimeout(navRevealTimer.current)
-      navRevealTimer.current = setTimeout(() => setNavVisible(true), 750)
-    }
-
-    stage.addEventListener('scroll', onPanelScroll, true)
-    return () => {
-      stage.removeEventListener('scroll', onPanelScroll, true)
-      if (navRevealTimer.current) clearTimeout(navRevealTimer.current)
-    }
-  }, [fractalEnabled, activeLevel])
-
-  useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'End' && activeLevel >= FRACTAL_HOME_LEVEL_COUNT - 1) {
         setExited(true)
@@ -123,6 +105,11 @@ export function FractalHomeShell({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [activeLevel])
+
+  const goLevel = (i: number): void => {
+    canvasRef.current?.focus()
+    controllerRef.current?.goToLevel(i)
+  }
 
   if (!fractalEnabled) {
     return (
@@ -135,66 +122,77 @@ export function FractalHomeShell({
     )
   }
 
+  const stageStyle: CSSProperties = {
+    height:
+      'calc(100dvh - var(--fractal-site-chrome, 5.75rem) - env(safe-area-inset-bottom, 0px))',
+  }
+
   return (
     <>
       <div
         ref={stageRef}
-        className="fractal-home-stage relative h-[100dvh] w-full overflow-hidden"
+        className="fractal-home-stage relative flex w-full flex-col overflow-hidden md:block md:h-[100dvh]"
+        style={stageStyle}
       >
-        <MotifBackdrop
-          id={MOTIF_BY_LEVEL[activeLevel] ?? 'M1-c'}
-          className="pointer-events-none absolute inset-0 opacity-[0.12] max-md:inset-x-0 max-md:bottom-auto max-md:top-0 max-md:h-[42%] max-md:opacity-[0.16]"
-          animated={!reducedMotion}
-        />
-        <canvas
-          ref={canvasRef}
-          className="absolute inset-0 h-full w-full touch-none"
-          aria-hidden
-        />
-        <div className="pointer-events-none absolute inset-0 flex items-end justify-center px-2 pb-[5.25rem] pt-[min(30vh,220px)] md:items-center md:px-6 md:pb-[5.5rem] md:pt-14">
-          {levels.map((level, i) => {
-            const visible = i === activeLevel && panelOpacity > 0.05
-            const style: CSSProperties = {
-              opacity: i === activeLevel ? panelOpacity : 0,
-            }
-            return (
-              <div
-                key={i}
-                className={cn(
-                  'absolute flex w-full max-w-3xl justify-center',
-                  visible ? 'z-20' : 'z-10'
-                )}
-                style={style}
+        <div className="fractal-stage-main relative min-h-0 flex-1 md:absolute md:inset-0">
+          <MotifBackdrop
+            id={MOTIF_BY_LEVEL[activeLevel] ?? 'M1-c'}
+            className="pointer-events-none absolute inset-0 opacity-[0.12] max-md:inset-x-0 max-md:bottom-auto max-md:top-0 max-md:h-[42%] max-md:opacity-[0.16]"
+            animated={!reducedMotion}
+          />
+          <canvas
+            ref={canvasRef}
+            className="absolute inset-0 h-full w-full touch-none"
+            aria-hidden
+          />
+          <div className="pointer-events-none absolute inset-0 flex items-end justify-center px-2 pb-2 pt-[min(28vh,200px)] md:items-center md:px-6 md:pb-[5.5rem] md:pt-14">
+            {levels.map((level, i) => {
+              const visible = i === activeLevel && panelOpacity > 0.05
+              const style: CSSProperties = {
+                opacity: i === activeLevel ? panelOpacity : 0,
+              }
+              return (
+                <div
+                  key={i}
+                  className={cn(
+                    'absolute flex h-full max-h-full w-full max-w-3xl justify-center',
+                    visible ? 'z-20' : 'z-10'
+                  )}
+                  style={style}
+                >
+                  <FractalReadablePanel visible={visible} className="pointer-events-auto">
+                    {level}
+                  </FractalReadablePanel>
+                </div>
+              )
+            })}
+          </div>
+          <div className="pointer-events-auto absolute bottom-2 right-3 hidden font-mono text-[10px] text-muted md:block">
+            {activeLevel + 1}/{FRACTAL_HOME_LEVEL_COUNT}
+            {activeLevel >= FRACTAL_HOME_LEVEL_COUNT - 1 ? (
+              <button
+                type="button"
+                className="ml-2 text-neon underline"
+                onClick={() => setExited(true)}
               >
-                <FractalReadablePanel visible={visible} className="pointer-events-auto">
-                  {level}
-                </FractalReadablePanel>
-              </div>
-            )
-          })}
+                continue ↓
+              </button>
+            ) : null}
+          </div>
         </div>
+
         <FractalLevelNav
           labels={levelLabels}
           active={activeLevel}
-          visible={navVisible}
-          onSelect={(i) => {
-            canvasRef.current?.focus()
-            controllerRef.current?.goToLevel(i)
-            setNavVisible(true)
-          }}
+          placement="docked"
+          onSelect={goLevel}
         />
-        <div className="pointer-events-auto absolute bottom-2 right-3 font-mono text-[10px] text-muted md:bottom-3">
-          {activeLevel + 1}/{FRACTAL_HOME_LEVEL_COUNT}
-          {activeLevel >= FRACTAL_HOME_LEVEL_COUNT - 1 ? (
-            <button
-              type="button"
-              className="ml-2 text-neon underline"
-              onClick={() => setExited(true)}
-            >
-              continue ↓
-            </button>
-          ) : null}
-        </div>
+        <FractalLevelNav
+          labels={levelLabels}
+          active={activeLevel}
+          placement="floating"
+          onSelect={goLevel}
+        />
       </div>
       <div className="fractal-tail">{tail}</div>
     </>

@@ -16,10 +16,18 @@ export function NeonStatusBar() {
             <StatusSegment showDivider={false} className="text-neon">
               {data.domain}
             </StatusSegment>
-            <StatusSegment label="rol" value={data.role} />
-            <StatusSegment label="konum" value={data.location} />
             <StatusSegment label="yazı" value={String(data.postCount)} />
-            <StatusSegment label="son yayın" value={latest} className="hidden min-[420px]:inline" />
+            <StatusSegment label="konum" value={data.location} />
+            <StatusSegment
+              label="rol"
+              value={data.role}
+              className="max-md:max-w-[10.5rem] max-md:truncate"
+            />
+            <StatusSegment
+              label="son yayın"
+              value={latest}
+              className="hidden min-[380px]:inline-flex"
+            />
             <StatusSegment label="yığın" value={data.stack} className="hidden md:inline" />
           </div>
         </div>
