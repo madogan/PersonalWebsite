@@ -44,6 +44,8 @@ export function FractalHomeShell({
   const [activeLevel, setActiveLevel] = useState(0)
   const [panelOpacity, setPanelOpacity] = useState(1)
   const [exited, setExited] = useState(false)
+  const [navVisible, setNavVisible] = useState(true)
+  const navRevealTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const levels = useMemo(
     () =>
@@ -69,6 +71,8 @@ export function FractalHomeShell({
       onState: (s) => {
         setActiveLevel(s.settledLevel)
         setPanelOpacity(s.panelOpacity)
+        if (s.panelOpacity < 0.25) setNavVisible(false)
+        else if (s.isSettled) setNavVisible(true)
       },
     })
     controllerRef.current = controller
@@ -92,6 +96,23 @@ export function FractalHomeShell({
       controllerRef.current = null
     }
   }, [fractalEnabled, palette])
+
+  useEffect(() => {
+    const stage = stageRef.current
+    if (!stage || !fractalEnabled) return
+
+    const onPanelScroll = (): void => {
+      setNavVisible(false)
+      if (navRevealTimer.current) clearTimeout(navRevealTimer.current)
+      navRevealTimer.current = setTimeout(() => setNavVisible(true), 750)
+    }
+
+    stage.addEventListener('scroll', onPanelScroll, true)
+    return () => {
+      stage.removeEventListener('scroll', onPanelScroll, true)
+      if (navRevealTimer.current) clearTimeout(navRevealTimer.current)
+    }
+  }, [fractalEnabled, activeLevel])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -122,7 +143,7 @@ export function FractalHomeShell({
       >
         <MotifBackdrop
           id={MOTIF_BY_LEVEL[activeLevel] ?? 'M1-c'}
-          className="pointer-events-none absolute inset-0 opacity-[0.12]"
+          className="pointer-events-none absolute inset-0 opacity-[0.12] max-md:inset-x-0 max-md:bottom-auto max-md:top-0 max-md:h-[42%] max-md:opacity-[0.16]"
           animated={!reducedMotion}
         />
         <canvas
@@ -130,7 +151,7 @@ export function FractalHomeShell({
           className="absolute inset-0 h-full w-full touch-none"
           aria-hidden
         />
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-3 pb-[6.75rem] pt-14 md:px-6 md:pb-[5.5rem]">
+        <div className="pointer-events-none absolute inset-0 flex items-end justify-center px-2 pb-[5.25rem] pt-[min(30vh,220px)] md:items-center md:px-6 md:pb-[5.5rem] md:pt-14">
           {levels.map((level, i) => {
             const visible = i === activeLevel && panelOpacity > 0.05
             const style: CSSProperties = {
@@ -155,9 +176,11 @@ export function FractalHomeShell({
         <FractalLevelNav
           labels={levelLabels}
           active={activeLevel}
+          visible={navVisible}
           onSelect={(i) => {
             canvasRef.current?.focus()
             controllerRef.current?.goToLevel(i)
+            setNavVisible(true)
           }}
         />
         <div className="pointer-events-auto absolute bottom-2 right-3 font-mono text-[10px] text-muted md:bottom-3">

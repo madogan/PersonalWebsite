@@ -105,9 +105,9 @@ export function mountScrollZoomEngine(opts: MountOptions): ScrollZoomController 
   const draw = (): void => {
     const { w, h } = fitCanvas(canvas, ctx, palette.bg)
     const narrow = w < 520
-    const sr = Math.min(w, h) * 0.44
+    const sr = Math.min(w, h) * (narrow ? (w < 400 ? 0.58 : 0.54) : 0.44)
     const cx = w / 2 + (narrow ? 0 : 32)
-    const cy = h * 0.48
+    const cy = h * (narrow ? 0.28 : 0.48)
     const diag = Math.hypot(w, h)
     const fl = Math.floor(z)
     const prevFade =

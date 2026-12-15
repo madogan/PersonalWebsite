@@ -6,28 +6,22 @@ export function NeonStatusBar() {
 
   return (
     <div
-      className="border-b border-grid bg-panel/90 font-mono text-[11px] text-muted md:text-xs"
+      className="border-b border-grid bg-panel font-mono text-[11px] text-muted md:bg-panel/90 md:text-xs"
       role="status"
       aria-label="Site status"
     >
-      <div className="terminal-wrap overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="flex h-9 min-w-max items-center gap-0 py-0 md:h-[34px] md:flex-wrap md:gap-y-1 md:py-2">
-          <StatusSegment showDivider={false} className="text-neon">
-            {data.domain}
-          </StatusSegment>
-          <StatusSegment label="rol" value={data.role} />
-          <StatusSegment label="konum" value={data.location} className="hidden min-[400px]:inline" />
-          <StatusSegment label="yazı" value={String(data.postCount)} />
-          <StatusSegment
-            label="son yayın"
-            value={latest}
-            className="hidden sm:inline"
-          />
-          <StatusSegment
-            label="yığın"
-            value={data.stack}
-            className="hidden md:inline"
-          />
+      <div className="status-bar-scroll-wrap relative md:terminal-wrap">
+        <div className="status-bar-scroll overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex h-9 min-w-max items-center gap-0 px-3 py-0 md:h-[34px] md:min-w-0 md:flex-wrap md:gap-y-1 md:px-0 md:py-2">
+            <StatusSegment showDivider={false} className="text-neon">
+              {data.domain}
+            </StatusSegment>
+            <StatusSegment label="rol" value={data.role} />
+            <StatusSegment label="konum" value={data.location} />
+            <StatusSegment label="yazı" value={String(data.postCount)} />
+            <StatusSegment label="son yayın" value={latest} className="hidden min-[420px]:inline" />
+            <StatusSegment label="yığın" value={data.stack} className="hidden md:inline" />
+          </div>
         </div>
       </div>
     </div>
