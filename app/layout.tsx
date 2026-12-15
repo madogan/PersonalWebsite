@@ -5,6 +5,8 @@ import Script from 'next/script'
 import { ThemeProvider, THEME_STORAGE_KEY } from '@/components/providers/theme-provider'
 import { Footer } from '@/components/layout/footer'
 import { PageTransition } from '@/components/transitions/page-transition'
+import { FractalCursorLayer } from '@/components/fractal/fractal-cursor-layer'
+import { BlogExpandOverlay } from '@/components/blog/blog-expand-overlay'
 import { siteConfig } from '@/lib/constants'
 import { HtmlLangSync } from '@/components/html-lang-sync'
 import { NeonSiteShell } from '@/components/neon-girih/site-shell'
@@ -95,6 +97,8 @@ export default async function RootLayout({
         <ThemeProvider>
           <HtmlLangSync />
           <div className="relative flex min-h-screen flex-col">
+            <FractalCursorLayer />
+            <BlogExpandOverlay />
             <NeonSiteShell>
               <main className="flex-1">
                 <PageTransition>{children}</PageTransition>

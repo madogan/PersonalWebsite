@@ -1,13 +1,28 @@
 # Neon Girih design system
 
-Muhammed Ali Doğan personal site — **Siber Selçuklu** terminal HUD: black canvas, neon turquoise girih geometry, monospace + Tektur display type. Reference: `uploads/.../neon-girih/index.html`.
+Muhammed Ali Doğan personal site — **Siber Selçuklu** terminal HUD with **fractal flow** navigation. Reference motifs: `public/motifs/` (from handoff generator).
 
 ## Principles
 
-- Terminal authenticity: panels, log lines, `//` comments, `./` command buttons.
-- Girih backgrounds use **eight-point stars and straight straps** only—never hooked-arm motifs.
-- Status bar shows **only real** site/resume data (no vanity metrics).
+- Terminal authenticity: panels, log lines, `./` command buttons.
+- Girih geometry: eight-point stars, straight straps, Hankin girih lines — **never hooked-arm motifs**.
+- Status bar: **only real** resume/site data.
 - Light mode: pale stone + deep teal (same structure).
+- **Fractal flow:** nested Seljuk structures echo at scroll, route, and pointer scales.
+
+## Fractal flow (P1–P3)
+
+| Phase | Behavior | Motifs |
+|-------|----------|--------|
+| **P1** Home scroll dive | Zoom/rotate 22.5° per level into M1-c fractal star; levels = hero → about → blog → experience → contact. Text on **opaque panels**, fade-in after settle; level nav **bottom** (mobile-safe). | M1-c, M3-a/b/c backgrounds |
+| **P2** Blog transition | Star tile subdivides (3 levels) + View Transitions API to article; M14-b portal frame on posts / 404. | M3 grid tiles, M14-b |
+| **P3** Cursor + menu | Pointer grows girih / L-system (M6) behind content; idle blooms; muqarnas tier menu (M5-a). Touch: light tap star only. | M5-a menu, M6 growth |
+
+**Reduced motion:** static layout, crossfades, `.static.svg` motifs — no zoom/cursor growth.
+
+**Performance:** canvas/SVG, pause offscreen (`IntersectionObserver` + `visibilitychange`), no layout thrash on zoom (transforms on canvas only; DOM text never scales).
+
+**Motif map (owner picks):** M1 Selçuklu yıldızı · M3 Girih a/b/c · M5 Mukarnas · M6 Hayat ağacı · M14 Taç kapı — featured M14-b, M1-c, M3-a/b/c.
 
 ## Color tokens
 
@@ -16,24 +31,18 @@ Muhammed Ali Doğan personal site — **Siber Selçuklu** terminal HUD: black ca
 | `--color-background` | `#05090B` | `#E8E4DC` | Page |
 | `--color-foreground` | `#D3E2DF` | `#1A2422` | Body text |
 | `--color-display` | `#E9FFFB` | `#0F2F2C` | Tektur headings |
-| `--color-neon` | `#2EF2D0` | `#0D7377` | Primary accent, links, grid |
-| `--color-gold` | `#F0B54A` | `#B8860B` | Section labels, EN tags |
-| `--color-muted` | `#6F8A86` | `#5C726E` | Secondary text |
-| `--color-grid` | `#14302C` | `#C5D6D2` | Borders, grid lines |
-| `--color-panel` | `#0A1216` | `#F5F2EC` | Panel fill |
+| `--color-neon` | `#2EF2D0` | `#0D7377` | Primary accent |
+| `--color-gold` | `#F0B54A` | `#B8860B` | Labels |
+| `--color-muted` | `#6F8A86` | `#5C726E` | Secondary |
+| `--color-grid` | `#14302C` | `#C5D6D2` | Borders |
+| `--color-panel` | `#0A1216` | `#F5F2EC` | Panels |
 
 ## Typography
 
-JetBrains Mono (`font-mono`), Tektur (`font-display`) via `next/font/google`, `latin-ext`.
-
-## Motifs
-
-1. Girih grid — 8-point star pattern on hero.
-2. Neon rosette — hero SVG, interlaced octagram, glow pulse (respect reduced motion).
-3. Log-line blog rows.
-
-**Banned:** hooked-arm / square-Kufi hooks, meander, swastika-like symmetry.
+JetBrains Mono (`font-mono`), Tektur (`font-display`), Source Sans 3 for long prose (`latin-ext`).
 
 ## Do / Don't
 
-**Don't:** fake metrics, glassmorphism, purple gradients, **hooked-cross / rotating L-arm motifs** anywhere (audit all SVG).
+**Do:** WCAG AA on fractal panels (`bg-panel/95` + scrim), `prefers-reduced-motion`, real URLs + SSR content, audit animations for hooked crosses.
+
+**Don't:** fake metrics, glassmorphism, purple gradients, **hooked-cross / rotating L-arm / mirror-hook motifs** in any frame of any animation (sample mid-frames when adding motion), text drawn on zooming canvas, left-edge nav over star points on mobile.

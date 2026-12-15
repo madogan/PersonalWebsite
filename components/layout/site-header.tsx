@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { SiteNav } from '@/components/layout/site-nav'
-import { MobileSiteMenu } from '@/components/layout/mobile-site-menu'
+import { MuqarnasMobileMenu } from '@/components/layout/muqarnas-mobile-menu'
 import { HeaderThemeToggle } from '@/components/layout/header-theme-toggle'
 import { cn } from '@/lib/utils'
 
@@ -25,7 +25,7 @@ export async function SiteHeader() {
         <div className="flex items-center gap-2 md:gap-3">
           <SiteNav lang={lang} />
           <HeaderThemeToggle />
-          <MobileSiteMenu lang={lang} />
+          <MuqarnasMobileMenu lang={lang} />
         </div>
       </div>
     </header>

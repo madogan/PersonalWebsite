@@ -9,7 +9,6 @@ export function Footer() {
 
   return (
     <footer
-      id="contact"
       className={cn(
         'mt-16 border-t border-grid bg-footer-bg font-mono text-sm text-footer-text no-print'
       )}

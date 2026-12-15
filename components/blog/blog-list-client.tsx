@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import { PostLogRow } from '@/components/blog/post-log-row'
+import { BlogStarCard } from '@/components/blog/blog-star-card'
 import { SearchBar } from '@/components/blog/search-bar'
 import { LocaleFilter } from '@/components/blog/locale-filter'
 import { Pagination } from '@/components/blog/pagination'
@@ -81,11 +82,19 @@ export function BlogListClient({
       </div>
 
       {posts.length > 0 ? (
-        <div>
-          {posts.map((post) => (
-            <PostLogRow key={post.slug} post={post} />
-          ))}
-        </div>
+        isFiltering ? (
+          <div>
+            {posts.map((post) => (
+              <PostLogRow key={post.slug} post={post} />
+            ))}
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {posts.map((post) => (
+              <BlogStarCard key={post.slug} post={post} />
+            ))}
+          </div>
+        )
       ) : (
         <div className="py-12 text-center">
           <p className="text-foreground/60">

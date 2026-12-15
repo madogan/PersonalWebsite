@@ -6,9 +6,11 @@ import { LanguageSwitcher } from '@/components/blog/language-switcher'
 import { RelatedPosts } from '@/components/blog/related-posts'
 import { JsonLd } from '@/components/blog/json-ld'
 import { BackButton } from '@/components/blog/back-button'
+import { ArticlePortalFrame } from '@/components/blog/article-portal-frame'
 import { Calendar, Clock } from 'lucide-react'
 import { MDXContent } from '@/components/blog/mdx-content'
 import type { Metadata } from 'next'
+import type { CSSProperties } from 'react'
 import { siteConfig } from '@/lib/constants'
 import { getBlogUi } from '@/lib/blog-ui'
 
@@ -78,7 +80,11 @@ export default async function BlogPostPage({ params }: Props) {
     <>
       <JsonLd slug={slug} />
       <BackButton label={ui.goBack} />
-      <article className="terminal-wrap pb-12 pt-8 md:pb-20 md:pt-12">
+      <ArticlePortalFrame>
+      <article
+        className="terminal-wrap pb-12 pt-8 md:pb-20 md:pt-12"
+        style={{ viewTransitionName: `post-${slug}` } as CSSProperties}
+      >
         <div className="mx-auto max-w-3xl">
           <header className="mb-8 md:mb-12">
             <TagList tags={post.tags} className="mb-4" />
@@ -129,6 +135,7 @@ export default async function BlogPostPage({ params }: Props) {
           <RelatedPosts currentSlug={slug} />
         </div>
       </article>
+      </ArticlePortalFrame>
     </>
   )
 }
