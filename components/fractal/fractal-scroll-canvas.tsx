@@ -84,7 +84,7 @@ export function FractalScrollCanvas() {
   if (reducedMotion) return null
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
+    <div className="fractal-star-canvas pointer-events-none fixed inset-0 -z-10" aria-hidden>
       <canvas ref={canvasRef} className="h-full w-full" />
     </div>
   )

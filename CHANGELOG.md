@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.1] - 2026-12-15
+
+### Fixed
+
+- Star canvas and motif sit behind site chrome (`-z-10` canvas, `z-50` status bar + header).
+- Panel clip-path applies only to the opaque background layer; hero/body text renders whole and in-order.
+- Mobile level UI: 4px progress line + hideable floating pill (no full-width dock over content).
+
 ## [0.17.0] - 2026-12-15
 
 ### Changed

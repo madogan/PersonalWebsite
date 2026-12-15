@@ -33,9 +33,9 @@ function FractalScrollHomeInner({
 
   if (reducedMotion) {
     return (
-      <div className="fractal-static-flow relative pb-[calc(3.75rem+env(safe-area-inset-bottom,0px))]">
+      <div className="fractal-static-flow relative pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
         <div
-          className="pointer-events-none fixed inset-x-0 top-0 z-0 h-[38%] max-md:block md:hidden"
+          className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[38%] max-md:block md:hidden"
           aria-hidden
         >
           <MotifBackdrop id="M1-c" className="h-full opacity-[0.12]" />
@@ -51,7 +51,7 @@ function FractalScrollHomeInner({
     <>
       <FractalScrollCanvas />
       <div
-        className="pointer-events-none fixed inset-x-0 top-0 z-0 max-md:h-[38%] md:hidden"
+        className="pointer-events-none fixed inset-x-0 top-0 -z-10 max-md:h-[38%] md:hidden"
         aria-hidden
       >
         <MotifBackdrop
@@ -61,7 +61,7 @@ function FractalScrollHomeInner({
       </div>
       <div
         ref={rootRef}
-        className="fractal-scroll-root relative z-10 pb-[calc(3.75rem+env(safe-area-inset-bottom,0px))] md:pb-8"
+        className="fractal-scroll-root relative isolate z-10 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] md:pb-8"
       >
         {children}
         <div className="fractal-tail relative z-10 pb-4">{tail}</div>

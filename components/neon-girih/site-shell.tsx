@@ -4,8 +4,10 @@ import { SiteHeader } from '@/components/layout/site-header'
 export function NeonSiteShell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <NeonStatusBar />
-      <SiteHeader />
+      <div className="site-chrome relative z-50">
+        <NeonStatusBar />
+        <SiteHeader />
+      </div>
       {children}
     </>
   )

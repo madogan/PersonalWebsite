@@ -151,10 +151,21 @@
   html.fractal-native-scroll body {
     overflow-y: auto;
     height: auto;
+    position: relative;
   }
 
-  .fractal-unfold-surface.fractal-readable-panel {
+  .fractal-unfold-bg.fractal-readable-panel {
     max-height: none;
+    overflow: hidden;
+    background-color: rgb(var(--color-panel));
+  }
+
+  .fractal-unfold-content.is-settled {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  .fractal-unfold-frame {
     overflow: visible;
   }
 

@@ -12,7 +12,6 @@ type FractalScrollSectionProps = {
   index: number
   children: ReactNode
   className?: string
-  /** Extra top space so the fixed star stays visible behind hero copy. */
   heroSlot?: boolean
 }
 
@@ -42,6 +41,13 @@ export function FractalScrollSection({
   }, [index, registerSection, remeasureSections])
 
   useEffect(() => {
+    if (index === 0 && !reducedMotion && window.scrollY < 48) {
+      setUnfold(1)
+      setSettled(true)
+    }
+  }, [index, reducedMotion])
+
+  useEffect(() => {
     const el = sectionRef.current
     if (!el || reducedMotion) return
 
@@ -52,8 +58,9 @@ export function FractalScrollSection({
       const ratio = clamp01(visible / Math.min(vh, rect.height))
       const enter = clamp01((vh * 0.55 - rect.top) / (vh * 0.45))
       const p = Math.max(ratio * 0.35, enter)
-      setUnfold(clamp01(p))
-      setSettled(rect.top < vh * 0.42 && rect.bottom > vh * 0.35)
+      const u = clamp01(p)
+      setUnfold(u)
+      setSettled(u > 0.82 || (rect.top < vh * 0.42 && rect.bottom > vh * 0.35))
     }
 
     update()
@@ -72,7 +79,12 @@ export function FractalScrollSection({
 
   const clip = reducedMotion ? undefined : octagonUnfoldClip(unfold)
   const scale = reducedMotion ? 1 : 0.92 + 0.08 * unfold
-  const textOpacity = reducedMotion ? 1 : clamp01((unfold - 0.55) / 0.35)
+  const bgOpacity = reducedMotion ? 1 : clamp01(unfold / 0.45)
+  const textOpacity = reducedMotion
+    ? 1
+    : settled
+      ? 1
+      : clamp01((unfold - 0.42) / 0.28)
 
   return (
     <section
@@ -87,16 +99,27 @@ export function FractalScrollSection({
     >
       <FractalPanelProvider active={settled || reducedMotion}>
         <div
-          className="fractal-unfold-panel mx-auto max-w-3xl will-change-[clip-path,transform]"
-          style={{
-            clipPath: clip,
-            transform: `scale(${scale})`,
-          }}
+          className="fractal-unfold-outer mx-auto max-w-3xl will-change-transform"
+          style={{ transform: `scale(${scale})` }}
         >
-          <div className="fractal-unfold-surface fractal-readable-panel relative isolate overflow-visible rounded-sm border border-grid bg-panel shadow-lg">
+          <div className="fractal-unfold-frame relative min-h-[2rem]">
             <div
-              className="fractal-unfold-content fractal-panel-inner relative z-10 px-4 py-5 md:px-8 md:py-7"
-              style={{ opacity: textOpacity }}
+              className="fractal-unfold-bg fractal-readable-panel pointer-events-none absolute inset-0 rounded-sm"
+              style={{
+                clipPath: clip,
+                opacity: bgOpacity,
+              }}
+              aria-hidden
+            />
+            <div
+              className={cn(
+                'fractal-unfold-content fractal-panel-inner relative z-10 px-4 py-5 md:px-8 md:py-7',
+                settled && 'is-settled'
+              )}
+              style={{
+                opacity: textOpacity,
+                visibility: textOpacity < 0.04 ? 'hidden' : 'visible',
+              }}
             >
               {children}
             </div>
