@@ -1,26 +1,29 @@
 'use client'
 
 export default function Error({
-  error,
   reset,
 }: {
   error: Error & { digest?: string }
   reset: () => void
 }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md p-8 text-center">
-        <h1 className="mb-4 text-2xl font-bold">An Error Occurred</h1>
-        <p className="mb-6 text-gray-600">
-          Sorry, an unexpected error occurred. Please try again.
-        </p>
-        <button
-          onClick={reset}
-          className="rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-        >
-          Try Again
-        </button>
-      </div>
+    <div className="kervan-wrap flex min-h-[60vh] flex-col items-start justify-center py-20">
+      <p className="text-kick font-semibold uppercase tracking-[0.2em] text-turquoise">
+        Hata
+      </p>
+      <h1 className="mt-3 font-serif text-3xl tracking-tight">
+        Beklenmeyen bir sorun oluştu
+      </h1>
+      <p className="mt-4 max-w-md text-muted">
+        Üzgünüz, sayfa yüklenirken bir hata oluştu. Lütfen tekrar deneyin.
+      </p>
+      <button
+        type="button"
+        onClick={reset}
+        className="mt-8 rounded-kervan-sm border border-border bg-sand/50 px-4 py-2 font-semibold text-foreground transition-colors hover:bg-sand focus:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+      >
+        Yeniden dene
+      </button>
     </div>
   )
 }

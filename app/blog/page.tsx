@@ -1,7 +1,6 @@
 import { getBlogPostsForArchive, getPostsForPage } from '@/lib/blog-pagination'
 import { BlogListClient } from '@/components/blog/blog-list-client'
 import { BlogPaginationNav } from '@/components/blog/blog-pagination-nav'
-import { BackButton } from '@/components/blog/back-button'
 import { siteConfig } from '@/lib/constants'
 import type { Metadata } from 'next'
 
@@ -20,30 +19,24 @@ export default function BlogPage() {
   const allPosts = getBlogPostsForArchive()
 
   return (
-    <>
-      <BackButton />
-      <div className="container mx-auto px-4 py-12 sm:px-6 md:py-20 lg:px-8">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-12 text-center">
-            <h1 className="mb-4 font-serif text-4xl font-bold md:text-5xl">
-              Blog
-            </h1>
-            <p className="mx-auto max-w-2xl font-sans text-lg text-foreground/80">
-              Thoughts and insights about reliability, performance,
-              observability and AI.
-            </p>
-            <div className="pencil-divider mx-auto mt-6 max-w-md" />
-          </div>
+    <div className="kervan-wrap py-12 md:py-16">
+      <header className="mb-10 border-b border-border pb-8">
+        <h1 className="font-serif text-[clamp(2.25rem,4vw,2.75rem)] tracking-[-0.02em]">
+          Blog
+        </h1>
+        <p className="mt-3 max-w-2xl text-lg text-muted">
+          Thoughts and insights about reliability, performance, observability
+          and AI.
+        </p>
+      </header>
 
-          <BlogListClient
-            allPosts={allPosts}
-            serverPosts={posts}
-            currentPage={page}
-            totalPages={totalPages}
-          />
-          <BlogPaginationNav currentPage={page} totalPages={totalPages} />
-        </div>
-      </div>
-    </>
+      <BlogListClient
+        allPosts={allPosts}
+        serverPosts={posts}
+        currentPage={page}
+        totalPages={totalPages}
+      />
+      <BlogPaginationNav currentPage={page} totalPages={totalPages} />
+    </div>
   )
 }

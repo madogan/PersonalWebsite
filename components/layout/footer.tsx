@@ -1,59 +1,52 @@
 import Link from 'next/link'
 import { siteConfig, VERSION } from '@/lib/constants'
+import { getResumeData } from '@/lib/resume'
 import { cn } from '@/lib/utils'
 
 export function Footer() {
   const currentYear = new Date().getFullYear()
+  const { personal } = getResumeData()
 
   return (
     <footer
-      className={cn(
-        'pencil-divider', /* Has clean border via CSS */
-        'bg-background/95 backdrop-blur-sm',
-        'no-pdf paper-texture mt-auto pb-20 md:pb-6'
-      )}
+      id="contact"
+      className={cn('mt-20 bg-footer-bg text-[15px] text-footer-text no-print')}
     >
-      <div className="container mx-auto px-4 py-6 sm:px-6 md:py-8 lg:px-8">
-        <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-3 md:gap-4">
-          <div className="text-center text-xs text-foreground/60 sm:text-sm md:text-left">
-            All Rights Reserved © {currentYear}
-          </div>
-
-          <div className="text-center text-[10px] text-foreground/40">
-            v{VERSION}
-          </div>
-
-          <div className="flex items-center justify-center gap-4 md:justify-end md:gap-6">
-            {siteConfig.links.github && (
-              <Link
-                href={siteConfig.links.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(
-                  'text-xs text-foreground/60 hover:text-accent sm:text-sm',
-                  'transition-colors duration-200',
-                  'rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2'
-                )}
-              >
-                GitHub
-              </Link>
-            )}
-            {siteConfig.links.linkedin && (
-              <Link
-                href={siteConfig.links.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(
-                  'text-xs text-foreground/60 hover:text-accent sm:text-sm',
-                  'transition-colors duration-200',
-                  'rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2'
-                )}
-              >
-                LinkedIn
-              </Link>
-            )}
-          </div>
-        </div>
+      <div className="kervan-wrap flex flex-wrap items-center justify-between gap-5 py-12">
+        <span>
+          © {currentYear} {siteConfig.author}
+        </span>
+        <span className="flex flex-wrap items-center gap-2">
+          <a
+            href={`mailto:${personal.email}`}
+            className="rounded-sm underline-offset-2 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+          >
+            {personal.email}
+          </a>
+          <span aria-hidden>·</span>
+          {siteConfig.links.github ? (
+            <Link
+              href={siteConfig.links.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-sm transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+            >
+              GitHub
+            </Link>
+          ) : null}
+          <span aria-hidden>·</span>
+          {siteConfig.links.linkedin ? (
+            <Link
+              href={siteConfig.links.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-sm transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+            >
+              LinkedIn
+            </Link>
+          ) : null}
+        </span>
+        <span className="sr-only">Site version {VERSION}</span>
       </div>
     </footer>
   )

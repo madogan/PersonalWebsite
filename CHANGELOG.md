@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.0] - 2026-12-15
+
+### Added
+
+- **Kervansaray** redesign: `DESIGN.md`, sandstone/turquoise/terracotta tokens, Fraunces + Source Sans 3 (`next/font/google`), Seljuk hero rosette SVG, magazine blog layout, article sidebar + drop cap typography, dark “night stone” theme.
+
+### Fixed
+
+- Replaced Sultanhanı portal and meander top border (hooked-arm motifs) with a classic eight-point Seljuk girih rosette; documented hooked-cross avoidance in `DESIGN.md`.
+
+### Changed
+
+- Site chrome: top meander border, header/footer nav (no bottom tab bar), home hero/about/latest posts aligned to concept mockup.
+- Blog index and post pages use arch date badges and two-column post lists.
+- `.cursor/rules` updated for Vercel + MDX-in-repo stack (no next-intl/Prisma).
+
 ## [0.13.0] - 2026-12-15
 
 ### Added

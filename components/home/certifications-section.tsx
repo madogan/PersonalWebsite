@@ -4,7 +4,10 @@ import { Award, Calendar, ExternalLink, Building2 } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 
-export function CertificationsSection() {
+import { getHomeCopy } from '@/lib/home-copy'
+
+export function CertificationsSection({ lang }: { lang: 'en' | 'tr' }) {
+  const copy = getHomeCopy(lang)
   const resume = getResumeData()
   const certifications = resume.certifications || []
 
@@ -38,24 +41,11 @@ export function CertificationsSection() {
   }
 
   return (
-    <section
-      id="certifications"
-      className="no-pdf py-8 pb-12 md:py-12 md:pb-16 lg:py-16"
-    >
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl">
-          {/* Section Header */}
-          <div className="mb-8">
-            <h2 className="mb-3 text-3xl font-bold md:text-4xl">
-              Certifications & Badges
-            </h2>
-            <p className="text-foreground/60">
-              Professional certifications and learning achievements
-            </p>
-          </div>
-
-          {/* Certifications Grid */}
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
+    <section id="certifications" className="kervan-section kervan-wrap no-pdf">
+      <h2 className="mb-8 font-serif text-[clamp(2rem,4vw,2.5rem)] tracking-[-0.02em]">
+        {copy.certifications}
+      </h2>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
             {certifications.map((cert, index) => {
               const issueDateFormatted = formatDate(cert.issueDate)
               const expirationDateFormatted = formatDate(cert.expirationDate)
@@ -65,12 +55,9 @@ export function CertificationsSection() {
                 <div
                   key={index}
                   className={cn(
-                    'loose-leaf-card paper-texture group p-6 md:p-8',
-                    'transition-all duration-300',
-                    'focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2',
-                    'animate-slide-up'
+                    'group border border-border bg-article-bg/50 p-6 md:p-8',
+                    'focus-within:outline-none focus-within:ring-2 focus-within:ring-turquoise'
                   )}
-                  style={{ animationDelay: `${index * 0.1}s` }}
                 >
                   <div className="space-y-4">
                     {/* Logo and Title */}
@@ -95,13 +82,13 @@ export function CertificationsSection() {
                             unoptimized={false}
                           />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center rounded-lg border border-accent/20 bg-accent/10 p-2">
-                            <Award className="h-6 w-6 text-accent" />
+                          <div className="flex h-full w-full items-center justify-center rounded-kervan-sm border border-border bg-sand/40 p-2">
+                            <Award className="h-6 w-6 text-turquoise" />
                           </div>
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h3 className="line-clamp-2 text-lg font-bold text-foreground transition-colors duration-200 group-hover:text-accent md:text-xl">
+                        <h3 className="line-clamp-2 font-serif text-lg font-medium text-foreground transition-colors group-hover:text-terracotta md:text-xl">
                           {cert.name}
                           {cert.version && (
                             <span className="ml-1 text-sm font-normal text-foreground/60">
@@ -183,8 +170,6 @@ export function CertificationsSection() {
                 </div>
               )
             })}
-          </div>
-        </div>
       </div>
     </section>
   )

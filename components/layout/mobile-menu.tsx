@@ -4,12 +4,17 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Menu, X } from 'lucide-react'
-import { navItems } from '@/lib/constants'
+import { navItems, getNavLabel } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
 export function MobileMenu() {
   const [isOpen, setIsOpen] = useState(false)
   const pathname = usePathname()
+  const lang =
+    typeof document !== 'undefined' &&
+    document.documentElement.lang === 'tr'
+      ? 'tr'
+      : 'en'
 
   const toggleMenu = () => setIsOpen(!isOpen)
   const closeMenu = () => setIsOpen(false)
@@ -67,7 +72,7 @@ export function MobileMenu() {
                         : 'text-foreground/80 hover:text-foreground'
                     )}
                   >
-                    {item.label}
+                    {getNavLabel(item, lang)}
                   </Link>
                 )
               })}

@@ -1,17 +1,15 @@
 import { notFound } from 'next/navigation'
 import { getPostBySlug, getAllPosts } from '@/lib/mdx'
-import { TagList } from '@/components/blog/tag-list'
-import { ShareButton } from '@/components/blog/share-button'
 import { LanguageSwitcher } from '@/components/blog/language-switcher'
 import { RelatedPosts } from '@/components/blog/related-posts'
 import { JsonLd } from '@/components/blog/json-ld'
-import { BackButton } from '@/components/blog/back-button'
-import { Calendar, Clock } from 'lucide-react'
+import { KervansarayTextLink } from '@/components/kervansaray/text-link'
 import { MDXContent } from '@/components/blog/mdx-content'
 import { cn } from '@/lib/utils'
 import type { Metadata } from 'next'
 import { siteConfig } from '@/lib/constants'
 import { getBlogUi } from '@/lib/blog-ui'
+import { getSiteLang } from '@/lib/site-lang'
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -72,79 +70,70 @@ export default async function BlogPostPage({ params }: Props) {
     notFound()
   }
 
-  const url = `${siteConfig.url}/blog/${slug}`
   const ui = getBlogUi(post.locale)
+  const siteLang = await getSiteLang()
+  const backLabel = siteLang === 'tr' ? "Blog'a dön" : 'Back to blog'
 
   return (
     <>
       <JsonLd slug={slug} />
-      <BackButton label={ui.goBack} />
-      <article className="container mx-auto px-4 pb-12 pt-20 sm:px-6 md:pb-20 md:pt-24 lg:px-8">
-        <div className="mx-auto max-w-4xl">
-          <header className="mb-8 md:mb-12">
-            <TagList tags={post.tags} className="mb-4" />
+      <div className="kervan-wrap py-10 md:py-14">
+        <KervansarayTextLink href="/blog" className="text-sm">
+          ← {backLabel}
+        </KervansarayTextLink>
 
-            <h1 className="mb-6 font-serif text-4xl font-bold md:text-5xl lg:text-6xl">
+        <article className="mt-8 grid gap-10 border border-border bg-article-bg p-7 md:grid-cols-[200px_1fr] md:gap-14 md:p-14">
+          <aside className="text-sm text-muted">
+            <time dateTime={post.date}>
+              {new Date(post.date).toLocaleDateString(
+                post.locale === 'tr' ? 'tr-TR' : 'en-US',
+                {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                }
+              )}
+            </time>
+            <p className="mt-2">
+              {post.readingTime} {ui.minRead}
+            </p>
+            <b className="mt-4 block font-semibold text-foreground">
+              {post.locale === 'tr' ? 'Etiketler' : 'Tags'}
+            </b>
+            <p className="mt-1">{post.tags.join(' · ')}</p>
+            {post.alternateLocale && post.alternateSlug ? (
+              <>
+                <b className="mt-4 block font-semibold text-foreground">
+                  {post.locale === 'tr' ? 'Dil' : 'Language'}
+                </b>
+                <LanguageSwitcher
+                  currentLocale={post.locale}
+                  alternateLocale={post.alternateLocale}
+                  alternateSlug={post.alternateSlug}
+                />
+              </>
+            ) : null}
+          </aside>
+
+          <div className="min-w-0 max-w-[66ch]">
+            <h1 className="mb-6 font-serif text-[clamp(1.75rem,4vw,2.375rem)] leading-[1.12] tracking-[-0.02em]">
               {post.title}
             </h1>
-
-            <p className="mb-6 font-sans text-xl text-foreground/80 md:text-2xl">
-              {post.description}
-            </p>
-
-            <div className="mb-6 flex flex-wrap items-center gap-6 text-sm text-foreground/60">
-              <div className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
-                <time dateTime={post.date}>
-                  {new Date(post.date).toLocaleDateString(
-                    post.locale === 'tr' ? 'tr-TR' : 'en-US',
-                    {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    }
-                  )}
-                </time>
-              </div>
-              <div className="flex items-center gap-2">
-                <Clock className="h-5 w-5" />
-                <span>
-                  {post.readingTime} {ui.minRead}
-                </span>
-              </div>
-              <ShareButton url={url} title={post.title} />
-              <LanguageSwitcher
-                currentLocale={post.locale}
-                alternateLocale={post.alternateLocale}
-                alternateSlug={post.alternateSlug}
-              />
+            <div
+              className={cn(
+                'prose-kervansaray',
+                'prose-headings:font-serif prose-headings:text-foreground',
+                'prose-a:text-terracotta prose-a:no-underline hover:prose-a:underline',
+                'prose-strong:text-foreground'
+              )}
+            >
+              <MDXContent content={post.content} />
             </div>
-
-            <hr className="pencil-divider" />
-          </header>
-
-          <div
-            className={cn(
-              'paper-texture prose prose-lg max-w-none bg-background',
-              'text-justify md:text-left',
-              'prose-headings:text-left prose-headings:font-serif prose-headings:text-foreground',
-              'prose-p:text-justify prose-p:font-sans prose-p:text-foreground/90 md:prose-p:text-left',
-              'prose-a:text-accent-cyan prose-a:font-medium prose-a:no-underline hover:prose-a:underline',
-              'prose-strong:text-foreground',
-              'prose-code:rounded prose-code:bg-foreground/10 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-foreground',
-              'prose-pre:border prose-pre:border-notebook-divider prose-pre:bg-foreground/5',
-              'prose-blockquote:border-accent prose-blockquote:bg-accent/5',
-              'prose-img:rounded-lg',
-              'prose-hr:pencil-divider prose-hr:border-notebook-divider',
-              'dark:prose-invert'
-            )}
-          >
-            <MDXContent content={post.content} />
           </div>
+        </article>
 
-          <RelatedPosts currentSlug={slug} />
-        </div>
-      </article>
+        <RelatedPosts currentSlug={slug} />
+      </div>
     </>
   )
 }

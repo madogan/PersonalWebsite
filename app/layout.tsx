@@ -1,26 +1,28 @@
 import type { Metadata } from 'next'
-import localFont from 'next/font/local'
+import { Fraunces, Source_Sans_3 } from 'next/font/google'
 import { cookies, headers } from 'next/headers'
 import { ThemeProvider } from '@/components/providers/theme-provider'
 import { Footer } from '@/components/layout/footer'
-import { BottomNavigation } from '@/components/home/bottom-navigation'
 import { ThemeTogglePlacement } from '@/components/ui/theme-toggle-placement'
 import { PageTransition } from '@/components/transitions/page-transition'
 import { siteConfig } from '@/lib/constants'
 import { HtmlLangSync } from '@/components/html-lang-sync'
+import { SiteShell } from '@/components/kervansaray/site-shell'
 import './globals.css'
 
-const solitreo = localFont({
-  src: [
-    {
-      path: '../fonts/Solitreo/Solitreo-Regular.ttf',
-      weight: '400',
-      style: 'normal',
-    },
-  ],
-  variable: '--font-solitreo',
+const fraunces = Fraunces({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-fraunces',
   display: 'swap',
-  preload: true,
+  style: ['normal', 'italic'],
+  weight: ['400', '500', '600'],
+})
+
+const sourceSans = Source_Sans_3({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-source-sans',
+  display: 'swap',
+  weight: ['400', '600'],
 })
 
 export const metadata: Metadata = {
@@ -79,18 +81,19 @@ export default async function RootLayout({
   return (
     <html lang={lang} suppressHydrationWarning>
       <body
-        className={`${solitreo.variable} paper-texture font-sans antialiased`}
+        className={`${fraunces.variable} ${sourceSans.variable} antialiased`}
         suppressHydrationWarning
       >
         <ThemeProvider>
           <HtmlLangSync />
           <div className="relative flex min-h-screen flex-col" suppressHydrationWarning>
             <ThemeTogglePlacement />
-            <main className="flex-1">
-              <PageTransition>{children}</PageTransition>
-            </main>
+            <SiteShell>
+              <main className="flex-1">
+                <PageTransition>{children}</PageTransition>
+              </main>
+            </SiteShell>
             <Footer />
-            <BottomNavigation />
           </div>
         </ThemeProvider>
       </body>

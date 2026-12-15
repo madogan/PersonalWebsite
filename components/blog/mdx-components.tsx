@@ -62,7 +62,7 @@ export function useMDXComponents(components: MdxComponentsMap): MdxComponentsMap
     a: ({ className, ...props }) => (
       <a
         className={cn(
-          'text-accent-cyan underline decoration-accent-cyan underline-offset-4 hover:text-accent-cyan/80',
+          'font-medium text-terracotta underline decoration-terracotta/50 underline-offset-4 hover:decoration-terracotta',
           'transition-colors duration-200',
           'font-medium',
           className

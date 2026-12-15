@@ -17,19 +17,15 @@ export function LocaleFilter({
   return (
     <div className={cn('relative', className)}>
       <div className="relative">
-        <Languages className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 transform text-accent" />
+        <Languages className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-turquoise" />
         <select
           value={value}
           onChange={(e) => onChange(e.target.value as 'all' | 'en' | 'tr')}
           className={cn(
-            'w-full appearance-none rounded-lg py-3 pl-12 pr-10',
-            'border border-notebook-divider bg-background', /* Use clean border */
-            'text-foreground',
-            'focus:outline-none focus:ring-2 focus:ring-accent',
-            'focus:shadow-[var(--shadow-xl)]',
-            'transition-all duration-200',
-            'shadow-paper-sm hover:shadow-paper-md',
-            'cursor-pointer'
+            'w-full cursor-pointer appearance-none rounded-kervan-sm border border-border bg-background py-3 pl-12 pr-10',
+            'font-sans text-foreground',
+            'focus:outline-none focus:ring-2 focus:ring-turquoise focus:ring-offset-2 focus:ring-offset-background',
+            'transition-colors duration-200'
           )}
           aria-label="Filter posts by language"
         >

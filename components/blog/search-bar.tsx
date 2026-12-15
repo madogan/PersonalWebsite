@@ -15,22 +15,19 @@ export function SearchBar({
   placeholder = 'Search posts...',
 }: SearchBarProps) {
   return (
-    <div className="relative mb-8">
-      <div className="relative rounded-lg shadow-[var(--shadow-lg)]">
-        <Search className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 transform text-accent" />
+    <div className="relative">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-turquoise" />
         <input
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           className={cn(
-            'relative w-full rounded-lg py-3 pl-12 pr-12',
-            'border border-notebook-divider bg-background', /* Use clean border */
-            'font-sans text-foreground placeholder:text-foreground/50',
-            'focus:outline-none focus:ring-2 focus:ring-accent',
-            'focus:shadow-[var(--shadow-xl)]',
-            'transition-all duration-200',
-            'shadow-paper-sm hover:shadow-paper-md'
+            'relative w-full rounded-kervan-sm border border-border bg-background py-3 pl-12 pr-12',
+            'font-sans text-foreground placeholder:text-muted',
+            'focus:outline-none focus:ring-2 focus:ring-turquoise focus:ring-offset-2 focus:ring-offset-background',
+            'transition-colors duration-200'
           )}
         />
         {value && (
