@@ -31,6 +31,8 @@ type FractalHomeShellProps = {
 }
 
 const MOTIF_BY_LEVEL = ['M1-c', 'M3-a', 'M3-b', 'M3-c', 'M14-b'] as const
+/** Mobile: blog + experience use full panel slot height. */
+const MOBILE_FILL_LEVELS = new Set([2, 3])
 
 export function FractalHomeShell({
   levelLabels,
@@ -145,9 +147,10 @@ export function FractalHomeShell({
             className="absolute inset-0 h-full w-full touch-none"
             aria-hidden
           />
-          <div className="pointer-events-none absolute inset-0 flex items-end justify-center px-2 pb-2 pt-[min(28vh,200px)] md:items-center md:px-6 md:pb-[5.5rem] md:pt-14">
+          <div className="pointer-events-none absolute inset-0 px-2 pb-2 pt-[min(30vh,220px)] md:flex md:items-center md:px-6 md:pb-[5.5rem] md:pt-14">
             {levels.map((level, i) => {
               const visible = i === activeLevel && panelOpacity > 0.05
+              const fillSlot = MOBILE_FILL_LEVELS.has(i)
               const style: CSSProperties = {
                 opacity: i === activeLevel ? panelOpacity : 0,
               }
@@ -155,12 +158,18 @@ export function FractalHomeShell({
                 <div
                   key={i}
                   className={cn(
-                    'absolute flex h-full max-h-full w-full max-w-3xl justify-center',
+                    'absolute inset-x-2 bottom-2 top-[min(30vh,220px)] flex max-h-none justify-center',
+                    fillSlot ? 'max-md:items-stretch' : 'max-md:items-end',
+                    'md:inset-0 md:items-center',
                     visible ? 'z-20' : 'z-10'
                   )}
                   style={style}
                 >
-                  <FractalReadablePanel visible={visible} className="pointer-events-auto">
+                  <FractalReadablePanel
+                    visible={visible}
+                    mobileFillSlot={fillSlot}
+                    className="pointer-events-auto max-md:w-full md:mx-auto"
+                  >
                     {level}
                   </FractalReadablePanel>
                 </div>
