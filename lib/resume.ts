@@ -72,13 +72,4 @@ export function getResumeData(): ResumeData {
   }
 }
 
-/**
- * Writes resume data atomically (temp file + rename). Server-only.
- */
-export async function writeResumeData(data: ResumeData): Promise<void> {
-  const tmpPath = path.join(resumeDir, `resume.json.${Date.now()}.tmp`)
-  await fs.promises.writeFile(tmpPath, JSON.stringify(data, null, 2), 'utf8')
-  await fs.promises.rename(tmpPath, resumePath)
-}
-
 export { getSkillCategoryTitle } from '@/lib/skill-category-titles'

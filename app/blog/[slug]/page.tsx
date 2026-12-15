@@ -11,7 +11,7 @@ import { MDXContent } from '@/components/blog/mdx-content'
 import { cn } from '@/lib/utils'
 import type { Metadata } from 'next'
 import { siteConfig } from '@/lib/constants'
-import { detectUserLocale } from '@/lib/locale'
+import { getBlogUi } from '@/lib/blog-ui'
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -35,12 +35,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const url = `${siteConfig.url}/blog/${slug}`
+  const ogLocale = post.locale === 'tr' ? 'tr_TR' : 'en_US'
 
-  // Build alternates for hreflang (only if bilingual post)
-  const alternates: Metadata['alternates'] = {}
+  const alternates: Metadata['alternates'] = {
+    canonical: url,
+  }
   if (post.alternateLocale && post.alternateSlug) {
     alternates.languages = {
-      [post.locale]: `${siteConfig.url}/blog/${slug}`,
+      [post.locale]: url,
       [post.alternateLocale]: `${siteConfig.url}/blog/${post.alternateSlug}`,
     }
   }
@@ -53,8 +55,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: post.title,
       description: post.description,
       url,
-      siteName: siteConfig.name,
+      siteName: siteConfig.author,
       type: 'article',
+      locale: ogLocale,
       publishedTime: post.date,
       tags: post.tags,
     },
@@ -70,24 +73,14 @@ export default async function BlogPostPage({ params }: Props) {
   }
 
   const url = `${siteConfig.url}/blog/${slug}`
-  const preferredLocale = await detectUserLocale()
-
-  // Translation map for reading time
-  const readingTimeText = {
-    en: 'min read',
-    tr: 'dakika okuma',
-  }
+  const ui = getBlogUi(post.locale)
 
   return (
     <>
       <JsonLd slug={slug} />
-      <BackButton />
-      <article
-        lang={post.locale === 'tr' ? 'tr' : 'en'}
-        className="container mx-auto px-4 pb-12 pt-20 sm:px-6 md:pb-20 md:pt-24 lg:px-8"
-      >
+      <BackButton label={ui.goBack} />
+      <article className="container mx-auto px-4 pb-12 pt-20 sm:px-6 md:pb-20 md:pt-24 lg:px-8">
         <div className="mx-auto max-w-4xl">
-          {/* Post Header */}
           <header className="mb-8 md:mb-12">
             <TagList tags={post.tags} className="mb-4" />
 
@@ -99,7 +92,6 @@ export default async function BlogPostPage({ params }: Props) {
               {post.description}
             </p>
 
-            {/* Metadata */}
             <div className="mb-6 flex flex-wrap items-center gap-6 text-sm text-foreground/60">
               <div className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
@@ -117,7 +109,7 @@ export default async function BlogPostPage({ params }: Props) {
               <div className="flex items-center gap-2">
                 <Clock className="h-5 w-5" />
                 <span>
-                  {post.readingTime} {readingTimeText[post.locale]}
+                  {post.readingTime} {ui.minRead}
                 </span>
               </div>
               <ShareButton url={url} title={post.title} />
@@ -125,15 +117,12 @@ export default async function BlogPostPage({ params }: Props) {
                 currentLocale={post.locale}
                 alternateLocale={post.alternateLocale}
                 alternateSlug={post.alternateSlug}
-                preferredLocale={preferredLocale}
               />
             </div>
 
-            {/* Divider */}
             <hr className="pencil-divider" />
           </header>
 
-          {/* Post Content */}
           <div
             className={cn(
               'paper-texture prose prose-lg max-w-none bg-background',
@@ -153,7 +142,6 @@ export default async function BlogPostPage({ params }: Props) {
             <MDXContent content={post.content} />
           </div>
 
-          {/* Related Posts */}
           <RelatedPosts currentSlug={slug} />
         </div>
       </article>

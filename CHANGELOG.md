@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.0] - 2026-12-15
+
+### Added
+
+- Vercel-ready public site: `app/robots.ts`, `app/sitemap.ts`, security headers, `www` → apex redirect, dynamic Open Graph images (`app/opengraph-image.tsx`, blog and post variants).
+- JSON-LD `Person` on home; corrected `BlogPosting` schema on posts.
+- Server-side blog pagination (`/blog`, `/blog/page/[page]`) so all posts are crawlable.
+- Middleware-driven `html lang` for Turkish post URLs.
+
+### Changed
+
+- Site metadata and `siteConfig` use `https://muhammedalidogan.com` and resume-derived copy (Muhammed Ali Doğan, SRE title/description).
+- Blog and post routes are statically generated (no `Accept-Language` dependency); MDX `#` headings demoted to `h2` for a single page `h1`.
+- Localized blog UI strings per post locale; LinkedIn/GitHub links normalized with accessible names.
+
+### Removed
+
+- Admin panel, NextAuth, Gemini draft generation, filesystem write APIs, and related dependencies (`next-auth`, `@google/genai`, unused PDF/canvas packages).
+
 ## [0.12.0] - 2026-01-28
 
 ### Added

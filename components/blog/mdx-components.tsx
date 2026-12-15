@@ -1,19 +1,25 @@
-import type { MDXComponents } from 'mdx/types'
 import { cn } from '@/lib/utils'
 
-export function useMDXComponents(components: MDXComponents): MDXComponents {
+type MdxProps = {
+  className?: string
+  children?: React.ReactNode
+} & Record<string, unknown>
+
+type MdxComponentsMap = Record<string, React.ComponentType<MdxProps>>
+
+export function useMDXComponents(components: MdxComponentsMap): MdxComponentsMap {
   return {
-    h1: ({ className, ...props }) => (
-      <h1
+    h1: ({ className, ...props }: MdxProps) => (
+      <h2
         className={cn(
-          'mb-4 mt-8 text-4xl font-bold tracking-tight md:text-5xl',
+          'mb-4 mt-8 text-3xl font-bold tracking-tight md:text-4xl',
           'text-left font-serif text-foreground',
           className
         )}
         {...props}
       />
     ),
-    h2: ({ className, ...props }) => (
+    h2: ({ className, ...props }: MdxProps) => (
       <h2
         className={cn(
           'mb-4 mt-8 text-3xl font-bold tracking-tight md:text-4xl',
@@ -124,5 +130,5 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       <img className={cn('my-4 rounded-lg', className)} {...props} />
     ),
     ...components,
-  }
+  } as MdxComponentsMap
 }

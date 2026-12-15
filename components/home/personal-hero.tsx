@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react'
 import { getResumeData } from '@/lib/resume'
 import { MapPin, Linkedin, Github } from 'lucide-react'
 import Link from 'next/link'
@@ -61,7 +62,7 @@ export function PersonalHero() {
                     'OpenTelemetry',
                   ]
 
-                  let parts: (string | JSX.Element)[] = [text]
+                  let parts: (string | ReactElement)[] = [text]
 
                   terms.forEach((term) => {
                     parts = parts.flatMap((part, index) => {
@@ -69,7 +70,7 @@ export function PersonalHero() {
                       const segments = part.split(term)
                       if (segments.length === 1) return [part]
 
-                      const result: (string | JSX.Element)[] = []
+                      const result: (string | ReactElement)[] = []
                       segments.forEach((segment, segIndex) => {
                         if (segment) result.push(segment)
                         if (segIndex < segments.length - 1) {
@@ -130,9 +131,10 @@ export function PersonalHero() {
 
               {personal.linkedin && (
                 <Link
-                  href={`https://${personal.linkedin}`}
+                  href="https://www.linkedin.com/in/madogan"
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="LinkedIn profile"
                   className="group flex items-center gap-2 text-foreground/70 transition-colors hover:text-accent md:gap-3"
                 >
                   <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-notebook-divider bg-foreground/5 transition-colors group-hover:bg-accent/10 md:h-9 md:w-9">
@@ -144,9 +146,10 @@ export function PersonalHero() {
 
               {personal.github && (
                 <Link
-                  href={`https://${personal.github}`}
+                  href="https://github.com/madogan"
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="GitHub profile"
                   className="group flex items-center gap-2 text-foreground/70 transition-colors hover:text-accent md:gap-3"
                 >
                   <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-notebook-divider bg-foreground/5 transition-colors group-hover:bg-accent/10 md:h-9 md:w-9">

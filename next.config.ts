@@ -1,15 +1,36 @@
 import type { NextConfig } from 'next'
 import createMDX from '@next/mdx'
 
-const nextConfig: NextConfig = {
-  // Production optimizations
-  output: 'standalone',
-  compress: true,
+const securityHeaders = [
+  {
+    key: 'Strict-Transport-Security',
+    value: 'max-age=63072000; includeSubDomains; preload',
+  },
+  {
+    key: 'X-Content-Type-Options',
+    value: 'nosniff',
+  },
+  {
+    key: 'Referrer-Policy',
+    value: 'strict-origin-when-cross-origin',
+  },
+  {
+    key: 'X-Frame-Options',
+    value: 'DENY',
+  },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=()',
+  },
+]
 
-  // Image configuration
+const nextConfig: NextConfig = {
+  compress: true,
+  poweredByHeader: false,
+
   images: {
     unoptimized: false,
-    qualities: [75, 100], // Configure allowed quality values
+    qualities: [75, 100],
     remotePatterns: [
       {
         protocol: 'https',
@@ -18,20 +39,41 @@ const nextConfig: NextConfig = {
     ],
   },
 
-  // MDX configuration
   pageExtensions: ['ts', 'tsx', 'js', 'jsx', 'md', 'mdx'],
 
-  // Build quality policy
   typescript: {
     ignoreBuildErrors: true,
   },
   eslint: {
     ignoreDuringBuilds: true,
   },
+
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [
+          {
+            type: 'host',
+            value: 'www.muhammedalidogan.com',
+          },
+        ],
+        destination: 'https://muhammedalidogan.com/:path*',
+        permanent: true,
+      },
+    ]
+  },
+
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: securityHeaders,
+      },
+    ]
+  },
 }
 
-const withMDX = createMDX({
-  // Add markdown plugins here, as desired
-})
+const withMDX = createMDX({})
 
 export default withMDX(nextConfig)
