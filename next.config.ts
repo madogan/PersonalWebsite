@@ -28,6 +28,10 @@ const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
 
+  // Keep SEO metadata (<title>, canonical) inside <head> for every visitor,
+  // even though the root layout renders dynamically (headers()/cookies()).
+  htmlLimitedBots: /.*/,
+
   images: {
     unoptimized: false,
     qualities: [75, 100],
