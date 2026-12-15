@@ -11,7 +11,7 @@ import { NeonSiteShell } from '@/components/neon-girih/site-shell'
 import './globals.css'
 
 const tektur = Tektur({
-  subsets: ['latin'],
+  subsets: ['latin', 'latin-ext'],
   variable: '--font-tektur',
   display: 'swap',
   weight: ['400', '500', '700'],
