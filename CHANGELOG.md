@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.2] - 2026-12-15
+
+### Fixed
+
+- In-view panels (hero at scroll 0): 600ms mount unfold to full chamfered mask; at-rest sections stay fully open.
+- Panel background uses chamfered rectangle (≤14px corners) covering content plus inset padding; sub-star badges sit outside top-right of cards.
+
 ## [0.17.1] - 2026-12-15
 
 ### Fixed

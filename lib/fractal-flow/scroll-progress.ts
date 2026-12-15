@@ -37,20 +37,38 @@ export function computeScrollLinkedZ(
   }
 }
 
-/** Symmetric 8-point clip polygon (no hooked arms); 0 = collapsed at top center, 1 = open rect. */
-export function octagonUnfoldClip(progress: number): string {
+const CHAMFER_PX = 14
+
+/** Full panel mask: rectangle with symmetric chamfered corners (≤16px). */
+export function chamferedPanelClip(chamferPx = CHAMFER_PX): string {
+  const c = Math.min(16, Math.max(6, chamferPx))
+  return `polygon(${c}px 0, calc(100% - ${c}px) 0, 100% ${c}px, 100% calc(100% - ${c}px), calc(100% - ${c}px) 100%, ${c}px 100%, 0 calc(100% - ${c}px), 0 ${c}px)`
+}
+
+/** Unfold from center to full chamfered panel (progress 0→1). */
+export function panelUnfoldClip(progress: number): string {
   const p = clamp01(progress)
-  if (p >= 0.995) return 'inset(0% round 2px)'
-  const cx = 50
-  const cy = 18 - 8 * (1 - p)
-  const rx = 2 + 48 * p
-  const ry = 2 + 46 * p
-  const pts: string[] = []
-  for (let k = 0; k < 8; k++) {
-    const a = -Math.PI / 2 + (k * Math.PI) / 4
-    const x = cx + Math.cos(a) * rx
-    const y = cy + Math.sin(a) * ry
-    pts.push(`${x}% ${y}%`)
-  }
-  return `polygon(${pts.join(', ')})`
+  if (p >= 0.998) return chamferedPanelClip(CHAMFER_PX)
+  const edge = (1 - p) * 44
+  const round = 4 + 10 * p
+  return `inset(${edge}% round ${round}px)`
+}
+
+/** @deprecated use panelUnfoldClip */
+export function octagonUnfoldClip(progress: number): string {
+  return panelUnfoldClip(progress)
+}
+
+/** Section comfortably in view — panel should be fully open. */
+export function isSectionAtRest(
+  rect: DOMRect,
+  viewportH: number,
+  scrollY: number,
+  sectionTop: number
+): boolean {
+  const anchorY = scrollY + viewportH * 0.36
+  const inBand = anchorY >= sectionTop && anchorY <= sectionTop + rect.height
+  const visible =
+    rect.top <= viewportH * 0.22 && rect.bottom >= viewportH * 0.48
+  return inBand || visible
 }
