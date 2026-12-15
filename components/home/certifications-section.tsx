@@ -4,7 +4,11 @@ import { Award, Calendar, ExternalLink, Building2 } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 
-export function CertificationsSection() {
+import { getHomeCopy } from '@/lib/home-copy'
+import { NeonSectionKick } from '@/components/neon-girih/section-kick'
+
+export function CertificationsSection({ lang }: { lang: 'en' | 'tr' }) {
+  const copy = getHomeCopy(lang)
   const resume = getResumeData()
   const certifications = resume.certifications || []
 
@@ -38,21 +42,12 @@ export function CertificationsSection() {
   }
 
   return (
-    <section
-      id="certifications"
-      className="no-pdf py-8 pb-12 md:py-12 md:pb-16 lg:py-16"
-    >
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl">
-          {/* Section Header */}
-          <div className="mb-8">
-            <h2 className="mb-3 text-3xl font-bold md:text-4xl">
-              Certifications & Badges
-            </h2>
-            <p className="text-foreground/60">
-              Professional certifications and learning achievements
-            </p>
-          </div>
+    <section id="certifications" className="terminal-section terminal-wrap no-pdf">
+          <NeonSectionKick>{copy.certifications}</NeonSectionKick>
+          <h2 className="mt-3 font-mono text-2xl text-display md:text-3xl">
+            ls ~/certs/
+          </h2>
+          <div className="mt-8">
 
           {/* Certifications Grid */}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
@@ -65,7 +60,7 @@ export function CertificationsSection() {
                 <div
                   key={index}
                   className={cn(
-                    'loose-leaf-card paper-texture group p-6 md:p-8',
+                    'terminal-panel group',
                     'transition-all duration-300',
                     'focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2',
                     'animate-slide-up'
@@ -184,8 +179,7 @@ export function CertificationsSection() {
               )
             })}
           </div>
-        </div>
-      </div>
+          </div>
     </section>
   )
 }

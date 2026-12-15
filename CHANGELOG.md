@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.0] - 2026-12-15
+
+### Added
+
+- Neon Girih / Siber Selçuklu terminal design system (`DESIGN.md`): Tektur + JetBrains Mono, neon tokens, HUD panels, log-line blog rows.
+- `NeonRosette` eight-point girih SVG hero ornament (straight straps only; no kûfî hooked-arm motifs).
+- Compile-time status bar (`getStatusBarData`) with real domain, role, location, post count, latest publish date, and stack labels.
+- Publish rhythm chart from MDX post dates and locales.
+
+### Changed
+
+- Home, blog, layout, footer, and article reading surfaces restyled for terminal HUD; article body uses Source Sans via `prose-terminal`.
+- Default theme set to dark for the neon palette; light mode uses pale stone + deep teal tokens.
+
 ## [0.13.0] - 2026-12-15
 
 ### Added

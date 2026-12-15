@@ -8,7 +8,6 @@ import { JsonLd } from '@/components/blog/json-ld'
 import { BackButton } from '@/components/blog/back-button'
 import { Calendar, Clock } from 'lucide-react'
 import { MDXContent } from '@/components/blog/mdx-content'
-import { cn } from '@/lib/utils'
 import type { Metadata } from 'next'
 import { siteConfig } from '@/lib/constants'
 import { getBlogUi } from '@/lib/blog-ui'
@@ -79,20 +78,20 @@ export default async function BlogPostPage({ params }: Props) {
     <>
       <JsonLd slug={slug} />
       <BackButton label={ui.goBack} />
-      <article className="container mx-auto px-4 pb-12 pt-20 sm:px-6 md:pb-20 md:pt-24 lg:px-8">
-        <div className="mx-auto max-w-4xl">
+      <article className="terminal-wrap pb-12 pt-8 md:pb-20 md:pt-12">
+        <div className="mx-auto max-w-3xl">
           <header className="mb-8 md:mb-12">
             <TagList tags={post.tags} className="mb-4" />
 
-            <h1 className="mb-6 font-serif text-4xl font-bold md:text-5xl lg:text-6xl">
+            <h1 className="mb-6 font-display text-3xl md:text-4xl lg:text-5xl">
               {post.title}
             </h1>
 
-            <p className="mb-6 font-sans text-xl text-foreground/80 md:text-2xl">
+            <p className="mb-6 font-sans text-lg text-muted md:text-xl">
               {post.description}
             </p>
 
-            <div className="mb-6 flex flex-wrap items-center gap-6 text-sm text-foreground/60">
+            <div className="mb-6 flex flex-wrap items-center gap-6 font-mono text-sm text-muted">
               <div className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
                 <time dateTime={post.date}>
@@ -120,25 +119,10 @@ export default async function BlogPostPage({ params }: Props) {
               />
             </div>
 
-            <hr className="pencil-divider" />
+            <hr className="border-grid" />
           </header>
 
-          <div
-            className={cn(
-              'paper-texture prose prose-lg max-w-none bg-background',
-              'text-justify md:text-left',
-              'prose-headings:text-left prose-headings:font-serif prose-headings:text-foreground',
-              'prose-p:text-justify prose-p:font-sans prose-p:text-foreground/90 md:prose-p:text-left',
-              'prose-a:text-accent-cyan prose-a:font-medium prose-a:no-underline hover:prose-a:underline',
-              'prose-strong:text-foreground',
-              'prose-code:rounded prose-code:bg-foreground/10 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-foreground',
-              'prose-pre:border prose-pre:border-notebook-divider prose-pre:bg-foreground/5',
-              'prose-blockquote:border-accent prose-blockquote:bg-accent/5',
-              'prose-img:rounded-lg',
-              'prose-hr:pencil-divider prose-hr:border-notebook-divider',
-              'dark:prose-invert'
-            )}
-          >
+          <div className="prose-terminal terminal-panel">
             <MDXContent content={post.content} />
           </div>
 

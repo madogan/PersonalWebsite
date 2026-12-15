@@ -1,5 +1,6 @@
 import React from 'react'
 import { cn } from '@/lib/utils'
+import { getHomeCopy } from '@/lib/home-copy'
 
 type ExperienceItemProps = {
   company: string
@@ -9,6 +10,7 @@ type ExperienceItemProps = {
   endDate: string
   description: string[]
   note?: string
+  lang?: 'en' | 'tr'
 }
 
 // Function to parse markdown-style links [text](url) and convert to JSX
@@ -31,7 +33,7 @@ function parseLinks(text: string): React.ReactNode {
         href={match[2]}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-accent underline transition-colors hover:text-accent/80"
+        className="text-neon underline transition-colors hover:text-neon/80"
       >
         {match[1]}
       </a>
@@ -56,15 +58,19 @@ export function ExperienceItem({
   endDate,
   description,
   note,
+  lang = 'en',
 }: ExperienceItemProps) {
+  const present = getHomeCopy(lang).present
+  const endLabel = endDate === 'Present' ? present : endDate
+
   return (
-    <div className="loose-leaf-card paper-texture mb-6 p-6 md:p-8">
+    <div className="terminal-panel mb-6">
       <div className="mb-6 flex flex-col md:flex-row md:items-start md:justify-between">
         <div className="flex-1">
-          <h3 className="mb-2 text-lg font-bold text-foreground sm:text-xl md:text-2xl">
+          <h3 className="mb-2 font-mono text-lg font-semibold text-display sm:text-xl">
             {position}
           </h3>
-          <p className="mb-2 text-base font-semibold text-accent sm:text-lg md:text-xl">
+          <p className="mb-2 font-mono text-base text-neon sm:text-lg">
             {company}
           </p>
           {/* Mobile: location and date together */}
@@ -83,7 +89,7 @@ export function ExperienceItem({
                 'text-xs text-foreground/70 sm:text-sm'
               )}
             >
-              {startDate} - {endDate}
+              {startDate} - {endLabel}
             </span>
           </div>
           {/* Desktop: location only */}
@@ -103,11 +109,11 @@ export function ExperienceItem({
             'mt-2 hidden text-xs font-semibold text-foreground/70 sm:text-sm md:ml-4 md:mt-0 md:block md:text-right md:text-base'
           )}
         >
-          {startDate} - {endDate}
+          {startDate} - {endLabel}
         </div>
       </div>
 
-      <ul className="ml-4 list-inside list-disc space-y-2 text-foreground/90 md:space-y-3">
+      <ul className="ml-4 list-inside list-disc space-y-2 font-mono text-sm text-muted md:space-y-3">
         {description.map((item, index) => (
           <li
             key={index}
@@ -119,7 +125,7 @@ export function ExperienceItem({
       </ul>
 
       {note && (
-        <div className="mt-4 rounded-r-lg border-l border-accent bg-accent/10 p-3 md:mt-6 md:p-4">
+        <div className="mt-4 border-l-2 border-neon/50 bg-neon/5 p-3 md:mt-6 md:p-4">
           <p className="text-xs italic leading-5 text-foreground/80 sm:text-sm md:leading-6">
             {parseLinks(note)}
           </p>
