@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.1] - 2026-12-15
+
+### Fixed
+
+- Dark theme default with SSR (`class="dark"` + beforeInteractive script); theme toggle in header.
+- Stronger girih hero backdrop (star field + grid); status bar horizontal scroll on mobile.
+- Hero resume label `./resume` / `./özgeçmiş` (links to `/#experience`).
+
 ## [0.15.0] - 2026-12-15
 
 _Release tag for Neon Girih redesign (same feature set as 0.14.0 commit on this branch)._

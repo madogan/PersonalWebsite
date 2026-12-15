@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import { JetBrains_Mono, Source_Sans_3, Tektur } from 'next/font/google'
 import { cookies, headers } from 'next/headers'
-import { ThemeProvider } from '@/components/providers/theme-provider'
+import Script from 'next/script'
+import { ThemeProvider, THEME_STORAGE_KEY } from '@/components/providers/theme-provider'
 import { Footer } from '@/components/layout/footer'
-import { ThemeTogglePlacement } from '@/components/ui/theme-toggle-placement'
 import { PageTransition } from '@/components/transitions/page-transition'
 import { siteConfig } from '@/lib/constants'
 import { HtmlLangSync } from '@/components/html-lang-sync'
@@ -84,15 +84,17 @@ export default async function RootLayout({
     langHeader === 'tr' || langCookie === 'tr' ? 'tr' : 'en'
 
   return (
-    <html lang={lang} suppressHydrationWarning>
+    <html lang={lang} className="dark" suppressHydrationWarning>
       <body
         className={`${tektur.variable} ${jetbrains.variable} ${sourceSans.variable} antialiased`}
         suppressHydrationWarning
       >
+        <Script id="theme-init" strategy="beforeInteractive">
+          {`(function(){try{var k=${JSON.stringify(THEME_STORAGE_KEY)};var t=localStorage.getItem(k);var r=document.documentElement;if(t==='light'){r.classList.remove('dark');}else{r.classList.add('dark');}}catch(e){}})();`}
+        </Script>
         <ThemeProvider>
           <HtmlLangSync />
           <div className="relative flex min-h-screen flex-col">
-            <ThemeTogglePlacement />
             <NeonSiteShell>
               <main className="flex-1">
                 <PageTransition>{children}</PageTransition>

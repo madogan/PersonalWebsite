@@ -33,7 +33,11 @@
   }
 
   html {
-    color-scheme: light dark;
+    color-scheme: dark;
+  }
+
+  html:not(.dark) {
+    color-scheme: light;
   }
 
   body {
@@ -85,15 +89,25 @@
 
   .girih-hero-grid {
     background-image:
-      linear-gradient(rgb(var(--color-grid) / 0.35) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(var(--color-grid) / 0.35) 1px, transparent 1px);
-    background-size: 40px 40px;
-    mask-image: linear-gradient(90deg, black 20%, transparent 85%);
-    opacity: 0.45;
+      linear-gradient(rgb(var(--color-grid) / 0.5) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--color-grid) / 0.5) 1px, transparent 1px);
+    background-size: 44px 44px;
+    opacity: 0.35;
   }
 
   .dark .girih-hero-grid {
-    opacity: 0.55;
+    opacity: 0.5;
+  }
+
+  .girih-hero-stars {
+    color: rgb(var(--color-neon));
+    opacity: 0.42;
+    filter: drop-shadow(0 0 2px rgb(var(--color-neon) / 0.35));
+  }
+
+  .dark .girih-hero-stars {
+    opacity: 0.58;
+    filter: drop-shadow(0 0 4px rgb(var(--color-neon) / 0.45));
   }
 
   .neon-rosette-glow {
