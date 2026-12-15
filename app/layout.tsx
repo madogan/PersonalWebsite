@@ -100,7 +100,7 @@ export default async function RootLayout({
             <FractalCursorLayer />
             <BlogExpandOverlay />
             <NeonSiteShell>
-              <main className="flex-1">
+              <main className="relative z-10 flex-1">
                 <PageTransition>{children}</PageTransition>
               </main>
             </NeonSiteShell>
