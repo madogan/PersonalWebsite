@@ -144,12 +144,21 @@
   }
 
   .fractal-readable-panel {
-    box-shadow: 0 0 0 1px rgb(var(--color-grid) / 0.5);
+    background-color: rgb(var(--color-panel));
+    border: 1px solid rgb(var(--color-grid));
+    box-shadow:
+      0 0 0 1px rgb(var(--color-neon) / 0.12),
+      0 12px 40px rgb(0 0 0 / 0.35);
   }
 
-  .fractal-panel-scrim::before {
+  .fractal-readable-panel::before {
     content: '';
-    @apply pointer-events-none absolute inset-0 rounded-sm bg-background/40;
+    pointer-events: none;
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgb(var(--color-neon) / 0.14);
+    border-radius: 1px;
+    z-index: 0;
   }
 
   .fractal-panel-inner section {
@@ -158,6 +167,43 @@
 
   .fractal-panel-inner .terminal-wrap {
     @apply max-w-none px-0;
+  }
+
+  .fractal-panel-inner .girih-hero-grid,
+  .fractal-panel-inner .girih-hero-stars {
+    display: none !important;
+  }
+
+  .fractal-panel-inner .hero-rosette-column,
+  .fractal-panel-inner .hero-rosette-label {
+    display: none !important;
+  }
+
+  .fractal-panel-inner .hero-section {
+    @apply overflow-visible;
+  }
+
+  .fractal-panel-inner .hero-section .terminal-wrap {
+    @apply grid-cols-1 gap-0 py-0;
+  }
+
+  .fractal-panel-inner .hero-body,
+  .fractal-panel-inner .terminal-panel-muted {
+    @apply text-[17px] leading-relaxed text-foreground md:text-lg;
+    color: rgb(var(--color-foreground) / 0.94);
+  }
+
+  .fractal-panel-inner .hero-section h1 {
+    font-size: clamp(2rem, 5.5vw, 3.25rem);
+  }
+
+  .fractal-panel-inner .fractal-star-tile svg,
+  .fractal-panel-inner .fractal-star-tile::after {
+    display: none !important;
+  }
+
+  .fractal-panel-inner .fractal-star-tile {
+    background-color: rgb(var(--color-panel));
   }
 
   .fractal-star-tile::after {

@@ -130,7 +130,7 @@ export function FractalHomeShell({
           className="absolute inset-0 h-full w-full touch-none"
           aria-hidden
         />
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-3 pb-[4.5rem] pt-14 md:px-6 md:pb-20">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-3 pb-[6.75rem] pt-14 md:px-6 md:pb-[5.5rem]">
           {levels.map((level, i) => {
             const visible = i === activeLevel && panelOpacity > 0.05
             const style: CSSProperties = {
@@ -146,9 +146,7 @@ export function FractalHomeShell({
                 style={style}
               >
                 <FractalReadablePanel visible={visible} className="pointer-events-auto">
-                  <div className="max-w-prose text-base leading-relaxed md:text-[15px]">
-                    {level}
-                  </div>
+                  {level}
                 </FractalReadablePanel>
               </div>
             )
