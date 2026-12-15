@@ -148,6 +148,30 @@
     --fractal-mobile-nav: 3.25rem;
   }
 
+  html.fractal-native-scroll body {
+    overflow-y: auto;
+    height: auto;
+  }
+
+  .fractal-unfold-surface.fractal-readable-panel {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .fractal-sub-star-item {
+    transform-origin: top center;
+    transition:
+      transform 0.35s ease-out,
+      opacity 0.35s ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fractal-sub-star-item,
+    .fractal-unfold-panel {
+      transition: none !important;
+    }
+  }
+
   .fractal-readable-panel {
     background-color: rgb(var(--color-panel));
     border: 1px solid rgb(var(--color-grid));

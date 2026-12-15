@@ -3,6 +3,7 @@ import { getHomeCopy } from '@/lib/home-copy'
 import { NeonSectionKick } from '@/components/neon-girih/section-kick'
 import { ResumeSection } from '@/components/resume/resume-section'
 import { ExperienceItem } from '@/components/resume/experience-item'
+import { FractalSubStarItem } from '@/components/fractal/fractal-sub-star-item'
 
 export function ExperienceSection({ lang }: { lang: 'en' | 'tr' }) {
   const resume = getResumeData()
@@ -17,7 +18,9 @@ export function ExperienceSection({ lang }: { lang: 'en' | 'tr' }) {
       <div className="mt-8">
         <ResumeSection title="">
           {resume.experience.map((exp, index) => (
-            <ExperienceItem key={index} {...exp} lang={lang} />
+            <FractalSubStarItem key={index} index={index}>
+              <ExperienceItem {...exp} lang={lang} />
+            </FractalSubStarItem>
           ))}
         </ResumeSection>
       </div>

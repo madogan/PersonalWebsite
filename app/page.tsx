@@ -6,8 +6,8 @@ import { SkillsSection } from '@/components/home/skills-section'
 import { CertificationsSection } from '@/components/home/certifications-section'
 import { HomeContactSection } from '@/components/home/home-contact-section'
 import { PersonJsonLd } from '@/components/home/person-json-ld'
-import { FractalHomeShell } from '@/components/fractal/fractal-home-shell'
-import { FractalLevel } from '@/components/fractal/fractal-level'
+import { FractalScrollHome } from '@/components/fractal/fractal-scroll-home'
+import { FractalScrollSection } from '@/components/fractal/fractal-scroll-section'
 import { siteConfig } from '@/lib/constants'
 import { getSiteLang } from '@/lib/site-lang'
 import type { Metadata } from 'next'
@@ -28,7 +28,7 @@ export default async function Home() {
   return (
     <>
       <PersonJsonLd />
-      <FractalHomeShell
+      <FractalScrollHome
         levelLabels={levelLabels}
         tail={
           <>
@@ -37,22 +37,22 @@ export default async function Home() {
           </>
         }
       >
-        <FractalLevel index={0}>
+        <FractalScrollSection index={0} heroSlot>
           <PersonalHero lang={lang} />
-        </FractalLevel>
-        <FractalLevel index={1}>
+        </FractalScrollSection>
+        <FractalScrollSection index={1}>
           <AboutSection lang={lang} />
-        </FractalLevel>
-        <FractalLevel index={2}>
+        </FractalScrollSection>
+        <FractalScrollSection index={2}>
           <LatestBlogsSection lang={lang} />
-        </FractalLevel>
-        <FractalLevel index={3}>
+        </FractalScrollSection>
+        <FractalScrollSection index={3}>
           <ExperienceSection lang={lang} />
-        </FractalLevel>
-        <FractalLevel index={4}>
+        </FractalScrollSection>
+        <FractalScrollSection index={4}>
           <HomeContactSection lang={lang} />
-        </FractalLevel>
-      </FractalHomeShell>
+        </FractalScrollSection>
+      </FractalScrollHome>
     </>
   )
 }

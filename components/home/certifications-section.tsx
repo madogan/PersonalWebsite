@@ -6,6 +6,7 @@ import Image from 'next/image'
 
 import { getHomeCopy } from '@/lib/home-copy'
 import { NeonSectionKick } from '@/components/neon-girih/section-kick'
+import { FractalSubStarItem } from '@/components/fractal/fractal-sub-star-item'
 
 export function CertificationsSection({ lang }: { lang: 'en' | 'tr' }) {
   const copy = getHomeCopy(lang)
@@ -57,10 +58,10 @@ export function CertificationsSection({ lang }: { lang: 'en' | 'tr' }) {
               const expired = isExpired(cert.expirationDate)
 
               return (
+                <FractalSubStarItem key={index} index={index} className="h-full">
                 <div
-                  key={index}
                   className={cn(
-                    'terminal-panel group',
+                    'terminal-panel group h-full',
                     'transition-all duration-300',
                     'focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2',
                     'animate-slide-up'
@@ -176,6 +177,7 @@ export function CertificationsSection({ lang }: { lang: 'en' | 'tr' }) {
                     )}
                   </div>
                 </div>
+                </FractalSubStarItem>
               )
             })}
           </div>
