@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.1] - 2026-12-16
+
+### Fixed
+
+- Removed blog card and home blog-section gold corner star badges (`FractalSubStarItem`).
+- P2 back navigation: reverse subdivide overlay (`blog-collapse`), card-centred expand (no drift to viewport centre), browser-back coordinator.
+- Article back control: sticky below site chrome, in document flow (tappable at 320–1440px).
+- Disabled cursor-layer tiled star grid on non-home routes; removed article/404 motif backdrops.
+- MDX and pagination headings use `font-display` (no Georgia/`font-serif`).
+- Article tags ≥13px; related excerpts and “Read more” ≥16px.
+
 ## [0.18.0] - 2026-12-16
 
 ### Changed

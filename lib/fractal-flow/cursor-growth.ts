@@ -22,8 +22,16 @@ export function mountCursorGrowth(opts: {
   palette: GrowthPalette
   reducedMotion: boolean
   pointerFine: boolean
+  /** Faint tiled star field behind blooms (home-only when enabled). */
+  ambientGrid?: boolean
 }): { destroy: () => void } {
-  const { canvas, palette, reducedMotion: reduced, pointerFine } = opts
+  const {
+    canvas,
+    palette,
+    reducedMotion: reduced,
+    pointerFine,
+    ambientGrid = true,
+  } = opts
   const ctx = canvas.getContext('2d')
   if (!ctx) return { destroy: () => {} }
 
@@ -104,10 +112,12 @@ export function mountCursorGrowth(opts: {
   const draw = (): void => {
     const { w, h } = fitCanvas(canvas, ctx, 'transparent')
     ctx.clearRect(0, 0, w, h)
-    for (let x = 48; x < w; x += 72) {
-      for (let y = 48; y < h; y += 72) {
-        starPath(ctx, x, y, 7, STAR_INNER_RATIO, 0)
-        neonGlowStroke(ctx, palette.grid, 1, 0.35)
+    if (ambientGrid) {
+      for (let x = 48; x < w; x += 72) {
+        for (let y = 48; y < h; y += 72) {
+          starPath(ctx, x, y, 7, STAR_INNER_RATIO, 0)
+          neonGlowStroke(ctx, palette.grid, 1, 0.35)
+        }
       }
     }
     for (const b of blooms) {

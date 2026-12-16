@@ -58,7 +58,7 @@ export default async function BlogArchivePage({ params }: Props) {
       <div className="container mx-auto px-4 py-12 sm:px-6 md:py-20 lg:px-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-12 text-center">
-            <h1 className="mb-4 font-serif text-4xl font-bold md:text-5xl">
+            <h1 className="mb-4 font-display text-4xl font-bold md:text-5xl">
               Blog
             </h1>
             <p className="mx-auto max-w-2xl font-sans text-lg text-foreground/80">

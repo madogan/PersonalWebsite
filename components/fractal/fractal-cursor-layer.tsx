@@ -1,33 +1,37 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import { mountCursorGrowth } from '@/lib/fractal-flow/cursor-growth'
 import { useFractalPalette } from '@/components/fractal/use-fractal-palette'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 
+/** P3 cursor growth — home route only (no tiled watermark on blog/other pages). */
 export function FractalCursorLayer() {
+  const pathname = usePathname()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const palette = useFractalPalette()
   const reducedMotion = usePrefersReducedMotion()
+  const homeOnly = pathname === '/'
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || reducedMotion) return
+    if (!canvas || reducedMotion || !homeOnly) return
 
     const pointerFine = window.matchMedia('(pointer: fine)').matches
-    const bg = 'transparent'
 
     const engine = mountCursorGrowth({
       canvas,
-      palette: { ...palette, bg },
+      palette: { ...palette, bg: 'transparent' },
       reducedMotion,
       pointerFine,
+      ambientGrid: false,
     })
 
     return () => engine.destroy()
-  }, [palette, reducedMotion])
+  }, [palette, reducedMotion, homeOnly])
 
-  if (reducedMotion) return null
+  if (reducedMotion || !homeOnly) return null
 
   return (
     <canvas

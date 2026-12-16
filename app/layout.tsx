@@ -7,6 +7,7 @@ import { Footer } from '@/components/layout/footer'
 import { PageTransition } from '@/components/transitions/page-transition'
 import { FractalCursorLayer } from '@/components/fractal/fractal-cursor-layer'
 import { BlogExpandOverlay } from '@/components/blog/blog-expand-overlay'
+import { BlogTransitionCoordinator } from '@/components/blog/blog-transition-coordinator'
 import { siteConfig } from '@/lib/constants'
 import { HtmlLangSync } from '@/components/html-lang-sync'
 import { NeonSiteShell } from '@/components/neon-girih/site-shell'
@@ -99,6 +100,7 @@ export default async function RootLayout({
           <div className="relative flex min-h-screen flex-col">
             <FractalCursorLayer />
             <BlogExpandOverlay />
+            <BlogTransitionCoordinator />
             <NeonSiteShell>
               <main className="relative z-10 flex-1">
                 <PageTransition>{children}</PageTransition>

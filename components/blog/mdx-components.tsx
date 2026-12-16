@@ -13,7 +13,7 @@ export function useMDXComponents(components: MdxComponentsMap): MdxComponentsMap
       <h2
         className={cn(
           'mb-4 mt-8 text-3xl font-bold tracking-tight md:text-4xl',
-          'text-left font-serif text-foreground',
+          'text-left font-display text-foreground',
           className
         )}
         {...props}
@@ -23,7 +23,7 @@ export function useMDXComponents(components: MdxComponentsMap): MdxComponentsMap
       <h2
         className={cn(
           'mb-4 mt-8 text-3xl font-bold tracking-tight md:text-4xl',
-          'text-left font-serif text-foreground',
+          'text-left font-display text-foreground',
           className
         )}
         {...props}
@@ -33,7 +33,7 @@ export function useMDXComponents(components: MdxComponentsMap): MdxComponentsMap
       <h3
         className={cn(
           'mb-3 mt-6 text-2xl font-semibold tracking-tight md:text-3xl',
-          'text-left font-serif text-foreground',
+          'text-left font-display text-foreground',
           className
         )}
         {...props}
@@ -43,7 +43,7 @@ export function useMDXComponents(components: MdxComponentsMap): MdxComponentsMap
       <h4
         className={cn(
           'mb-2 mt-4 text-xl font-semibold md:text-2xl',
-          'text-left font-serif text-foreground',
+          'text-left font-display text-foreground',
           className
         )}
         {...props}

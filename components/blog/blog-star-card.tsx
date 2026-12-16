@@ -13,6 +13,7 @@ export function BlogStarCard({ post }: { post: BlogPost }) {
         className="group h-full"
       >
         <div
+          data-blog-slug={post.slug}
           className={cn(
             'blog-star-tile fractal-star-tile relative flex h-full min-h-[200px] flex-col justify-between',
             'rounded-sm border border-grid bg-panel p-4 transition-colors',

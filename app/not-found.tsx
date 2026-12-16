@@ -1,14 +1,8 @@
 import Link from 'next/link'
-import { MotifBackdrop } from '@/components/motifs/motif-backdrop'
 
 export default function NotFound() {
   return (
     <div className="relative flex min-h-[60vh] flex-col items-center justify-center overflow-hidden py-20 text-center">
-      <MotifBackdrop
-        id="M14-b"
-        animated
-        className="pointer-events-none absolute inset-x-0 top-0 h-40 opacity-20 md:h-52"
-      />
       <div className="terminal-wrap relative z-10">
         <p className="text-meta text-gold">{'// 404'}</p>
         <h1 className="mt-4 font-display text-4xl text-neon">Sayfa bulunamadı</h1>
