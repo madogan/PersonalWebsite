@@ -148,7 +148,12 @@
     --fractal-mobile-nav: 3.25rem;
   }
 
+  html.fractal-native-scroll {
+    overflow-x: clip;
+  }
+
   html.fractal-native-scroll body {
+    overflow-x: clip;
     overflow-y: auto;
     height: auto;
     position: relative;
