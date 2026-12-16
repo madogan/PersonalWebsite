@@ -9,7 +9,7 @@ export function NeonSectionKick({ children, className }: Props) {
   return (
     <p
       className={cn(
-        'font-mono text-xs font-semibold uppercase tracking-[0.22em] text-gold',
+        'text-meta font-mono font-semibold uppercase tracking-[0.22em] text-gold',
         className
       )}
     >

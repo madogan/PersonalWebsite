@@ -10,6 +10,20 @@ type PageTransitionProps = {
   children: React.ReactNode
 }
 
+function applyChildrenUpdate(update: () => void, reducedMotion: boolean): void {
+  if (reducedMotion) {
+    update()
+    return
+  }
+  const active = (document as Document & { viewTransition?: unknown })
+    .viewTransition
+  if (active) {
+    update()
+    return
+  }
+  runViewTransition(update)
+}
+
 export function PageTransition({ children }: PageTransitionProps) {
   const pathname = usePathname()
   const reducedMotion = usePrefersReducedMotion()
@@ -23,18 +37,16 @@ export function PageTransition({ children }: PageTransitionProps) {
       return
     }
 
-    if (reducedMotion) {
-      setDisplayChildren(children)
-      return
-    }
-
-    runViewTransition(() => {
-      setDisplayChildren(children)
-    })
+    applyChildrenUpdate(() => setDisplayChildren(children), reducedMotion)
   }, [pathname, children, reducedMotion])
 
   return (
-    <div className={cn('page-transition-root relative z-[2]', reducedMotion && 'transition-opacity duration-300')}>
+    <div
+      className={cn(
+        'page-transition-root relative z-[2]',
+        reducedMotion && 'transition-opacity duration-300'
+      )}
+    >
       {displayChildren}
     </div>
   )

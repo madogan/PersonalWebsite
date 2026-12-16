@@ -14,7 +14,7 @@ export function LatestBlogsSection({ lang }: { lang: 'en' | 'tr' }) {
   return (
     <section id="blog" className="terminal-section terminal-wrap">
       <NeonSectionKick>{copy.latestPosts}</NeonSectionKick>
-      <h2 className="mt-3 font-mono text-2xl font-normal text-display md:text-3xl">
+      <h2 className="text-section-title mt-3 text-display">
         {copy.blogCmd}
       </h2>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">

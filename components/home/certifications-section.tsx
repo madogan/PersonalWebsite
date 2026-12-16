@@ -45,7 +45,7 @@ export function CertificationsSection({ lang }: { lang: 'en' | 'tr' }) {
   return (
     <section id="certifications" className="terminal-section terminal-wrap no-pdf">
           <NeonSectionKick>{copy.certifications}</NeonSectionKick>
-          <h2 className="mt-3 font-mono text-2xl text-display md:text-3xl">
+          <h2 className="text-section-title mt-3 text-display">
             ls ~/certs/
           </h2>
           <div className="mt-8">

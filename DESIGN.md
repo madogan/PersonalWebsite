@@ -30,7 +30,7 @@ Muhammed Ali Doğan personal site — **Siber Selçuklu** terminal HUD with **fr
 |-------|------|-------|--------|
 | `--color-background` | `#05090B` | `#E8E4DC` | Page |
 | `--color-foreground` | `#D3E2DF` | `#1A2422` | Body text |
-| `--color-display` | `#E9FFFB` | `#0F2F2C` | Tektur headings |
+| `--color-display` | `#E9FFFB` | `#0F2F2C` | Display headings |
 | `--color-neon` | `#2EF2D0` | `#0D7377` | Primary accent |
 | `--color-gold` | `#F0B54A` | `#B8860B` | Labels |
 | `--color-muted` | `#6F8A86` | `#5C726E` | Secondary |
@@ -39,7 +39,17 @@ Muhammed Ali Doğan personal site — **Siber Selçuklu** terminal HUD with **fr
 
 ## Typography
 
-JetBrains Mono (`font-mono`), Tektur (`font-display`), Source Sans 3 for long prose (`latin-ext`).
+Loaded via `next/font/google` with `latin-ext` (Turkish: ç ğ ı İ ö ş ü).
+
+| Role | Tailwind | Face | Use |
+|------|----------|------|-----|
+| Display | `font-display` | **Space Grotesk** | Page/section headings, card titles |
+| Body | `font-sans` (default on `body`) | **Inter** | Prose, paragraphs, lists, resume narrative |
+| Terminal chrome | `font-mono` | **JetBrains Mono** | Section kicks, meta, dates, code blocks, HUD labels |
+
+Minimum sizes: body ≥16px mobile / 17px desktop (`leading-[1.6]`); meta/labels ≥13px (`.text-meta`); card titles ~20–22px (`.text-card-title`); section titles (`.text-section-title`).
+
+Long MDX body text must stay `font-sans` — never monospace.
 
 ## Do / Don't
 
