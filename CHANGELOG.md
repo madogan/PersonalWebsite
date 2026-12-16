@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.2] - 2026-12-16
+
+### Fixed
+
+- Article back control moved to header (`← blog`); removed sticky in-article button that overlapped prose.
+- In-page back matches browser back: navigate first, collapse overlay after list mounts; dropped `blog-vt-ui-back` skip; `blog-collapse` view-transition types from `PageTransition`.
+- Home P1 canvas clears when fractal level ≥ blog (no star watermark behind blog section on desktop).
+- Publish rhythm panel labels and month ticks raised to `.text-meta` (≥13px).
+
 ## [0.18.1] - 2026-12-16
 
 ### Fixed

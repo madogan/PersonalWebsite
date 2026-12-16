@@ -72,6 +72,17 @@ export function StarTransitionLink({
           height: rect.height,
         }
         storeBlogVtOrigin(slug, detail)
+        try {
+          sessionStorage.setItem('blog-vt-use-history', '1')
+          const returnPath =
+            window.location.pathname === '/blog' ||
+            window.location.pathname.startsWith('/blog/page')
+              ? window.location.pathname + window.location.search
+              : '/blog'
+          sessionStorage.setItem('blog-vt-return', returnPath)
+        } catch {
+          /* ignore */
+        }
         window.dispatchEvent(
           new CustomEvent<BlogStarExpandDetail>(BLOG_STAR_EXPAND_EVENT, {
             detail,

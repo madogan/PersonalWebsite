@@ -5,7 +5,6 @@ import { ShareButton } from '@/components/blog/share-button'
 import { LanguageSwitcher } from '@/components/blog/language-switcher'
 import { RelatedPosts } from '@/components/blog/related-posts'
 import { JsonLd } from '@/components/blog/json-ld'
-import { BackButton } from '@/components/blog/back-button'
 import { ArticlePortalFrame } from '@/components/blog/article-portal-frame'
 import { Calendar, Clock } from 'lucide-react'
 import { MDXContent } from '@/components/blog/mdx-content'
@@ -85,7 +84,6 @@ export default async function BlogPostPage({ params }: Props) {
         style={{ viewTransitionName: `post-${slug}` } as CSSProperties}
       >
         <div className="mx-auto max-w-3xl">
-          <BackButton slug={slug} label={ui.goBack} />
           <header className="mb-8 md:mb-12">
             <TagList tags={post.tags} className="mb-4" />
 
