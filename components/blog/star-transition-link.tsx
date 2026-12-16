@@ -4,7 +4,18 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { runViewTransition } from '@/lib/fractal-flow/view-transition'
+import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { cn } from '@/lib/utils'
+
+export type BlogStarExpandDetail = {
+  slug: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export const BLOG_STAR_EXPAND_EVENT = 'blog-star-expand'
 
 type StarTransitionLinkProps = {
   href: string
@@ -20,19 +31,45 @@ export function StarTransitionLink({
   className,
 }: StarTransitionLinkProps) {
   const router = useRouter()
+  const reducedMotion = usePrefersReducedMotion()
 
   return (
     <Link
       href={href}
-      className={cn('star-tile block focus:outline-none focus-visible:ring-2 focus-visible:ring-neon', className)}
-      style={{ viewTransitionName: `post-${slug}` } as React.CSSProperties}
+      className={cn(
+        'star-tile block focus:outline-none focus-visible:ring-2 focus-visible:ring-neon',
+        className
+      )}
+      style={
+        {
+          viewTransitionName: `post-${slug}`,
+        } as React.CSSProperties
+      }
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
         e.preventDefault()
-        window.dispatchEvent(new Event('blog-star-expand'))
+        if (reducedMotion) {
+          router.push(href)
+          return
+        }
+        const tile = (e.currentTarget as HTMLElement).querySelector(
+          '.blog-star-tile'
+        ) as HTMLElement | null
+        const rect = (tile ?? e.currentTarget).getBoundingClientRect()
+        window.dispatchEvent(
+          new CustomEvent<BlogStarExpandDetail>(BLOG_STAR_EXPAND_EVENT, {
+            detail: {
+              slug,
+              x: rect.left + rect.width / 2,
+              y: rect.top + rect.height / 2,
+              width: rect.width,
+              height: rect.height,
+            },
+          })
+        )
         runViewTransition(() => {
           router.push(href)
-        })
+        }, ['blog-expand'])
       }}
     >
       {children}

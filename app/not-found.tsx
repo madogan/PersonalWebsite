@@ -7,17 +7,17 @@ export default function NotFound() {
       <MotifBackdrop
         id="M14-b"
         animated
-        className="pointer-events-none absolute inset-0 opacity-30"
+        className="pointer-events-none absolute inset-x-0 top-0 h-40 opacity-20 md:h-52"
       />
       <div className="terminal-wrap relative z-10">
-        <p className="font-mono text-sm text-gold">{'// 404'}</p>
-        <h1 className="mt-4 font-mono text-4xl text-neon">Sayfa bulunamadı</h1>
-        <p className="mt-4 font-mono text-sm text-muted">
+        <p className="text-meta text-gold">{'// 404'}</p>
+        <h1 className="mt-4 font-display text-4xl text-neon">Sayfa bulunamadı</h1>
+        <p className="mt-4 font-sans text-base text-muted md:text-[17px]">
           Aradığınız yol bu terminalde tanımlı değil.
         </p>
         <Link
           href="/"
-          className="mt-8 inline-block border border-neon px-4 py-2 font-mono text-sm text-neon hover:bg-neon/10"
+          className="text-meta mt-8 inline-block border border-neon px-4 py-2 text-neon hover:bg-neon/10"
         >
           ./home
         </Link>

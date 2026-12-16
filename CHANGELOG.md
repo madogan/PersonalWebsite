@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.0] - 2026-12-16
+
+### Changed
+
+- Site typography: Space Grotesk (headings), Inter (body), JetBrains Mono (meta/code only); minimum readable sizes on home and blog.
+- Plain page background with subtle ambient gradients; removed tiled girih watermark (hero grid/star repeat) and mobile motif wallpaper.
+
+### Fixed
+
+- Blog cards: removed large outlined star behind title/excerpt; clean solid panels.
+- P2 blog transition: card-anchored girih subdivide overlay, View Transition types (`blog-expand`), shared `post-{slug}` morph, back navigation crossfade; no double transition with `PageTransition`.
+
 ## [0.17.3] - 2026-12-16
 
 ### Fixed

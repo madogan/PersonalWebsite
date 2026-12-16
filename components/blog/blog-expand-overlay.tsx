@@ -2,7 +2,14 @@
 
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
-import { mountExpandOverlay } from '@/lib/fractal-flow/expand-overlay'
+import {
+  mountExpandOverlay,
+  originFromExpandDetail,
+} from '@/lib/fractal-flow/expand-overlay'
+import {
+  BLOG_STAR_EXPAND_EVENT,
+  type BlogStarExpandDetail,
+} from '@/components/blog/star-transition-link'
 import { useFractalPalette } from '@/components/fractal/use-fractal-palette'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 
@@ -18,10 +25,17 @@ export function BlogExpandOverlay() {
     const canvas = canvasRef.current
     if (!canvas) return
     const engine = mountExpandOverlay({ canvas, palette, reducedMotion })
-    const onExpand = (): void => engine.play()
-    window.addEventListener('blog-star-expand', onExpand)
+    const onExpand = (e: Event): void => {
+      const detail = (e as CustomEvent<BlogStarExpandDetail>).detail
+      if (!detail) {
+        engine.play()
+        return
+      }
+      engine.play(originFromExpandDetail(detail))
+    }
+    window.addEventListener(BLOG_STAR_EXPAND_EVENT, onExpand)
     return () => {
-      window.removeEventListener('blog-star-expand', onExpand)
+      window.removeEventListener(BLOG_STAR_EXPAND_EVENT, onExpand)
       engine.destroy()
     }
   }, [palette, reducedMotion, pathname])
@@ -31,7 +45,7 @@ export function BlogExpandOverlay() {
   return (
     <canvas
       ref={canvasRef}
-      className="pointer-events-none fixed inset-0 z-[60] h-full w-full opacity-0 transition-opacity data-[active=true]:opacity-100"
+      className="pointer-events-none fixed inset-0 z-[60] h-full w-full opacity-0 transition-opacity duration-150 data-[active=true]:opacity-100"
       aria-hidden
     />
   )

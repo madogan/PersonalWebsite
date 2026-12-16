@@ -22,10 +22,10 @@ export default function BlogPage() {
   return (
     <div className="terminal-wrap py-12 md:py-16">
       <NeonSectionKick>blog</NeonSectionKick>
-      <h1 className="mt-3 font-mono text-3xl text-display md:text-4xl">
+      <h1 className="mt-3 font-display text-3xl font-semibold text-display md:text-4xl">
         tail -f yazilar.log --all
       </h1>
-      <p className="mt-4 max-w-2xl font-sans text-muted">
+      <p className="mt-4 max-w-2xl font-sans text-base text-muted md:text-[17px]">
         Thoughts on reliability, performance, observability, and AI systems
         engineering.
       </p>

@@ -82,7 +82,7 @@ export default async function BlogPostPage({ params }: Props) {
       <BackButton label={ui.goBack} />
       <ArticlePortalFrame>
       <article
-        className="terminal-wrap pb-12 pt-8 md:pb-20 md:pt-12"
+        className="blog-star-tile terminal-wrap pb-12 pt-8 md:pb-20 md:pt-12"
         style={{ viewTransitionName: `post-${slug}` } as CSSProperties}
       >
         <div className="mx-auto max-w-3xl">

@@ -16,17 +16,17 @@ export function AboutSection({ lang }: { lang: 'en' | 'tr' }) {
   return (
     <section id="about" className="terminal-section terminal-wrap">
       <NeonSectionKick>{copy.aboutKick}</NeonSectionKick>
-      <h2 className="mt-3 font-mono text-2xl font-normal text-display md:text-3xl">
+      <h2 className="text-section-title mt-3 text-display">
         {copy.aboutCmd}
       </h2>
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <div className="terminal-panel">
-          <NeonSectionKick className="text-[10px] text-neon">
+          <NeonSectionKick className="text-neon">
             {copy.aboutPanel}
           </NeonSectionKick>
           <p className="terminal-panel-muted mt-4">{summaryLead}</p>
-          <p className="mt-4 font-mono text-sm text-gold">{copy.focusHeading}</p>
-          <ul className="mt-2 list-inside list-disc space-y-2 font-mono text-sm text-muted">
+          <p className="text-meta mt-4 text-gold">{copy.focusHeading}</p>
+          <ul className="mt-2 list-inside list-disc space-y-2 font-sans text-base text-muted">
             {focusLines.map((line) => (
               <li key={line.slice(0, 40)}>{line}</li>
             ))}

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { JetBrains_Mono, Source_Sans_3, Tektur } from 'next/font/google'
+import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google'
 import { cookies, headers } from 'next/headers'
 import Script from 'next/script'
 import { ThemeProvider, THEME_STORAGE_KEY } from '@/components/providers/theme-provider'
@@ -12,24 +12,24 @@ import { HtmlLangSync } from '@/components/html-lang-sync'
 import { NeonSiteShell } from '@/components/neon-girih/site-shell'
 import './globals.css'
 
-const tektur = Tektur({
+const spaceGrotesk = Space_Grotesk({
   subsets: ['latin', 'latin-ext'],
-  variable: '--font-tektur',
+  variable: '--font-display',
   display: 'swap',
-  weight: ['400', '500', '700'],
+  weight: ['400', '500', '600', '700'],
+})
+
+const inter = Inter({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-sans',
+  display: 'swap',
+  weight: ['400', '500', '600', '700'],
 })
 
 const jetbrains = JetBrains_Mono({
   subsets: ['latin', 'latin-ext'],
-  variable: '--font-jetbrains',
+  variable: '--font-mono',
   display: 'swap',
-})
-
-const sourceSans = Source_Sans_3({
-  subsets: ['latin', 'latin-ext'],
-  variable: '--font-source-sans',
-  display: 'swap',
-  weight: ['400', '600'],
 })
 
 export const metadata: Metadata = {
@@ -88,7 +88,7 @@ export default async function RootLayout({
   return (
     <html lang={lang} className="dark" suppressHydrationWarning>
       <body
-        className={`${tektur.variable} ${jetbrains.variable} ${sourceSans.variable} antialiased`}
+        className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrains.variable} antialiased`}
         suppressHydrationWarning
       >
         <Script id="theme-init" strategy="beforeInteractive">
