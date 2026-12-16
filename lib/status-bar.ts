@@ -22,7 +22,10 @@ export function getStatusBarData() {
 
   return {
     domain: 'muhammedalidogan.com',
-    role: roleSlug.includes('sre') ? 'senior-sre' : roleSlug,
+    role:
+      roleSlug.includes('sre') || roleSlug.includes('site-reliability')
+        ? 'senior-sre'
+        : roleSlug,
     location: locationSlug,
     postCount: posts.length,
     latestPublishDate: posts[0]?.date ?? null,

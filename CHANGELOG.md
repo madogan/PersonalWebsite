@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.3] - 2026-12-16
+
+### Fixed
+
+- Mobile status bar: wrap onto two lines (domain on first row), hide `konum` below 360px and drop horizontal scroll; correct `senior-sre` slug for Site Reliability titles; clip horizontal overflow on fractal home scroll so the page stays within the viewport.
+
 ## [0.17.2] - 2026-12-15
 
 ### Fixed
