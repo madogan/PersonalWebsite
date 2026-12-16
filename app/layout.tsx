@@ -1,38 +1,53 @@
 import type { Metadata } from 'next'
-import localFont from 'next/font/local'
-import { ThemeProvider } from '@/components/providers/theme-provider'
+import { JetBrains_Mono, Source_Sans_3, Tektur } from 'next/font/google'
+import { cookies, headers } from 'next/headers'
+import Script from 'next/script'
+import { ThemeProvider, THEME_STORAGE_KEY } from '@/components/providers/theme-provider'
 import { Footer } from '@/components/layout/footer'
-import { BottomNavigation } from '@/components/home/bottom-navigation'
-import { ThemeTogglePlacement } from '@/components/ui/theme-toggle-placement'
 import { PageTransition } from '@/components/transitions/page-transition'
+import { FractalCursorLayer } from '@/components/fractal/fractal-cursor-layer'
+import { BlogExpandOverlay } from '@/components/blog/blog-expand-overlay'
+import { siteConfig } from '@/lib/constants'
+import { HtmlLangSync } from '@/components/html-lang-sync'
+import { NeonSiteShell } from '@/components/neon-girih/site-shell'
 import './globals.css'
 
-// Solitreo font family - unified typography using local font files
-// License: SIL Open Font License (OFL) - see fonts/Solitreo/OFL.txt
-const solitreo = localFont({
-  src: [
-    {
-      path: '../fonts/Solitreo/Solitreo-Regular.ttf',
-      weight: '400',
-      style: 'normal',
-    },
-    // Note: Only Regular weight available - bold will use synthetic bold
-  ],
-  variable: '--font-solitreo',
+const tektur = Tektur({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-tektur',
   display: 'swap',
-  preload: true,
+  weight: ['400', '500', '700'],
+})
+
+const jetbrains = JetBrains_Mono({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-jetbrains',
+  display: 'swap',
+})
+
+const sourceSans = Source_Sans_3({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-source-sans',
+  display: 'swap',
+  weight: ['400', '600'],
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteConfig.url),
   title: {
-    default: 'Personal Website',
-    template: '%s | Personal Website',
+    default: siteConfig.name,
+    template: `%s | ${siteConfig.author}`,
   },
-  description: 'Personal website with blog',
-  keywords: ['blog', 'portfolio', 'personal website'],
-  authors: [{ name: 'Your Name' }],
-  creator: 'Your Name',
-  metadataBase: new URL('https://example.com'),
+  description: siteConfig.description,
+  keywords: [
+    'Site Reliability Engineering',
+    'SRE',
+    'observability',
+    'reliability',
+    'blog',
+  ],
+  authors: [{ name: siteConfig.author, url: siteConfig.url }],
+  creator: siteConfig.author,
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: '32x32' },
@@ -44,10 +59,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://example.com',
-    siteName: 'Personal Website',
-    title: 'Personal Website',
-    description: 'Personal website with blog',
+    url: siteConfig.url,
+    siteName: siteConfig.author,
+    title: siteConfig.name,
+    description: siteConfig.description,
+  },
+  alternates: {
+    canonical: siteConfig.url,
   },
   robots: {
     index: true,
@@ -55,27 +73,38 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  // suppressHydrationWarning on body helps when a browser extension injects attributes (e.g. data--h-bstatus, hb-hide-temp) and causes hydration mismatch; disable extensions for this site if warnings persist.
+  const headersList = await headers()
+  const cookieStore = await cookies()
+  const langHeader = headersList.get('x-html-lang')
+  const langCookie = cookieStore.get('html-lang')?.value
+  const lang =
+    langHeader === 'tr' || langCookie === 'tr' ? 'tr' : 'en'
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={lang} className="dark" suppressHydrationWarning>
       <body
-        className={`${solitreo.variable} paper-texture font-sans antialiased`}
+        className={`${tektur.variable} ${jetbrains.variable} ${sourceSans.variable} antialiased`}
         suppressHydrationWarning
       >
+        <Script id="theme-init" strategy="beforeInteractive">
+          {`(function(){try{var k=${JSON.stringify(THEME_STORAGE_KEY)};var t=localStorage.getItem(k);var r=document.documentElement;if(t==='light'){r.classList.remove('dark');}else{r.classList.add('dark');}}catch(e){}})();`}
+        </Script>
         <ThemeProvider>
-          <div className="relative flex min-h-screen flex-col" suppressHydrationWarning>
-            {/* Theme Toggle - Top Right (hidden on /admin; admin header has its own) */}
-            <ThemeTogglePlacement />
-            <main className="flex-1">
-              <PageTransition>{children}</PageTransition>
-            </main>
+          <HtmlLangSync />
+          <div className="relative flex min-h-screen flex-col">
+            <FractalCursorLayer />
+            <BlogExpandOverlay />
+            <NeonSiteShell>
+              <main className="relative z-10 flex-1">
+                <PageTransition>{children}</PageTransition>
+              </main>
+            </NeonSiteShell>
             <Footer />
-            <BottomNavigation />
           </div>
         </ThemeProvider>
       </body>

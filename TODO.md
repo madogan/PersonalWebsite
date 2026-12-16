@@ -1,5 +1,11 @@
 # TODO
 
+## Vercel deployment & SEO (2026-12-15)
+
+- [x] Remove admin panel, NextAuth, Gemini, and runtime filesystem writes
+- [x] Vercel-compatible public site (no required env vars); keep Fly workflow/Dockerfile
+- [x] SEO: metadataBase, canonicals, robots/sitemap, OG images, JSON-LD, security headers, blog pagination
+
 ## Phase 1: Project Setup & Foundation
 
 ### 1.1 Initialize Next.js 15 Project

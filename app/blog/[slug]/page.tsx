@@ -6,12 +6,13 @@ import { LanguageSwitcher } from '@/components/blog/language-switcher'
 import { RelatedPosts } from '@/components/blog/related-posts'
 import { JsonLd } from '@/components/blog/json-ld'
 import { BackButton } from '@/components/blog/back-button'
+import { ArticlePortalFrame } from '@/components/blog/article-portal-frame'
 import { Calendar, Clock } from 'lucide-react'
 import { MDXContent } from '@/components/blog/mdx-content'
-import { cn } from '@/lib/utils'
 import type { Metadata } from 'next'
+import type { CSSProperties } from 'react'
 import { siteConfig } from '@/lib/constants'
-import { detectUserLocale } from '@/lib/locale'
+import { getBlogUi } from '@/lib/blog-ui'
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -35,12 +36,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const url = `${siteConfig.url}/blog/${slug}`
+  const ogLocale = post.locale === 'tr' ? 'tr_TR' : 'en_US'
 
-  // Build alternates for hreflang (only if bilingual post)
-  const alternates: Metadata['alternates'] = {}
+  const alternates: Metadata['alternates'] = {
+    canonical: url,
+  }
   if (post.alternateLocale && post.alternateSlug) {
     alternates.languages = {
-      [post.locale]: `${siteConfig.url}/blog/${slug}`,
+      [post.locale]: url,
       [post.alternateLocale]: `${siteConfig.url}/blog/${post.alternateSlug}`,
     }
   }
@@ -53,8 +56,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: post.title,
       description: post.description,
       url,
-      siteName: siteConfig.name,
+      siteName: siteConfig.author,
       type: 'article',
+      locale: ogLocale,
       publishedTime: post.date,
       tags: post.tags,
     },
@@ -70,37 +74,30 @@ export default async function BlogPostPage({ params }: Props) {
   }
 
   const url = `${siteConfig.url}/blog/${slug}`
-  const preferredLocale = await detectUserLocale()
-
-  // Translation map for reading time
-  const readingTimeText = {
-    en: 'min read',
-    tr: 'dakika okuma',
-  }
+  const ui = getBlogUi(post.locale)
 
   return (
     <>
       <JsonLd slug={slug} />
-      <BackButton />
+      <BackButton label={ui.goBack} />
+      <ArticlePortalFrame>
       <article
-        lang={post.locale === 'tr' ? 'tr' : 'en'}
-        className="container mx-auto px-4 pb-12 pt-20 sm:px-6 md:pb-20 md:pt-24 lg:px-8"
+        className="terminal-wrap pb-12 pt-8 md:pb-20 md:pt-12"
+        style={{ viewTransitionName: `post-${slug}` } as CSSProperties}
       >
-        <div className="mx-auto max-w-4xl">
-          {/* Post Header */}
+        <div className="mx-auto max-w-3xl">
           <header className="mb-8 md:mb-12">
             <TagList tags={post.tags} className="mb-4" />
 
-            <h1 className="mb-6 font-serif text-4xl font-bold md:text-5xl lg:text-6xl">
+            <h1 className="mb-6 font-display text-3xl md:text-4xl lg:text-5xl">
               {post.title}
             </h1>
 
-            <p className="mb-6 font-sans text-xl text-foreground/80 md:text-2xl">
+            <p className="mb-6 font-sans text-lg text-muted md:text-xl">
               {post.description}
             </p>
 
-            {/* Metadata */}
-            <div className="mb-6 flex flex-wrap items-center gap-6 text-sm text-foreground/60">
+            <div className="mb-6 flex flex-wrap items-center gap-6 font-mono text-sm text-muted">
               <div className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
                 <time dateTime={post.date}>
@@ -117,7 +114,7 @@ export default async function BlogPostPage({ params }: Props) {
               <div className="flex items-center gap-2">
                 <Clock className="h-5 w-5" />
                 <span>
-                  {post.readingTime} {readingTimeText[post.locale]}
+                  {post.readingTime} {ui.minRead}
                 </span>
               </div>
               <ShareButton url={url} title={post.title} />
@@ -125,38 +122,20 @@ export default async function BlogPostPage({ params }: Props) {
                 currentLocale={post.locale}
                 alternateLocale={post.alternateLocale}
                 alternateSlug={post.alternateSlug}
-                preferredLocale={preferredLocale}
               />
             </div>
 
-            {/* Divider */}
-            <hr className="pencil-divider" />
+            <hr className="border-grid" />
           </header>
 
-          {/* Post Content */}
-          <div
-            className={cn(
-              'paper-texture prose prose-lg max-w-none bg-background',
-              'text-justify md:text-left',
-              'prose-headings:text-left prose-headings:font-serif prose-headings:text-foreground',
-              'prose-p:text-justify prose-p:font-sans prose-p:text-foreground/90 md:prose-p:text-left',
-              'prose-a:text-accent-cyan prose-a:font-medium prose-a:no-underline hover:prose-a:underline',
-              'prose-strong:text-foreground',
-              'prose-code:rounded prose-code:bg-foreground/10 prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-foreground',
-              'prose-pre:border prose-pre:border-notebook-divider prose-pre:bg-foreground/5',
-              'prose-blockquote:border-accent prose-blockquote:bg-accent/5',
-              'prose-img:rounded-lg',
-              'prose-hr:pencil-divider prose-hr:border-notebook-divider',
-              'dark:prose-invert'
-            )}
-          >
+          <div className="prose-terminal terminal-panel">
             <MDXContent content={post.content} />
           </div>
 
-          {/* Related Posts */}
           <RelatedPosts currentSlug={slug} />
         </div>
       </article>
+      </ArticlePortalFrame>
     </>
   )
 }

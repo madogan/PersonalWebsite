@@ -1,15 +1,8 @@
-export const VERSION = '0.12.0'
+import { getSiteConfig } from '@/lib/site'
 
-export const siteConfig = {
-  name: 'Personal Website',
-  description: 'Personal website with blog',
-  url: 'https://example.com',
-  author: 'Your Name',
-  links: {
-    github: 'https://github.com/madogan',
-    linkedin: 'https://www.linkedin.com/in/madogan',
-  },
-}
+export const VERSION = '0.17.2'
+
+export const siteConfig = getSiteConfig()
 
 export const navItems = [
   { href: '/', label: 'Home' },

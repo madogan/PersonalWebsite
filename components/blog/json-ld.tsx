@@ -10,9 +10,9 @@ export function JsonLd({ slug }: JsonLdProps) {
   if (!post) return null
 
   const url = `${siteConfig.url}/blog/${slug}`
-  const imageUrl = `${siteConfig.url}/og-image.jpg` // You can customize this
+  const imageUrl = `${siteConfig.url}/blog/${slug}/opengraph-image`
 
-  const jsonLd: any = {
+  const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: post.title,
@@ -27,8 +27,8 @@ export function JsonLd({ slug }: JsonLdProps) {
       url: siteConfig.url,
     },
     publisher: {
-      '@type': 'Organization',
-      name: siteConfig.name,
+      '@type': 'Person',
+      name: siteConfig.author,
       url: siteConfig.url,
     },
     mainEntityOfPage: {
@@ -38,20 +38,12 @@ export function JsonLd({ slug }: JsonLdProps) {
     keywords: post.tags.join(', '),
   }
 
-  // Add translations array only if alternate language exists
   if (post.alternateLocale && post.alternateSlug) {
-    jsonLd.translations = [
-      {
-        '@type': 'BlogPosting',
-        '@id': `${siteConfig.url}/blog/${slug}`,
-        inLanguage: post.locale === 'tr' ? 'tr-TR' : 'en-US',
-      },
-      {
-        '@type': 'BlogPosting',
-        '@id': `${siteConfig.url}/blog/${post.alternateSlug}`,
-        inLanguage: post.alternateLocale === 'tr' ? 'tr-TR' : 'en-US',
-      },
-    ]
+    jsonLd.translationOfWork = {
+      '@type': 'BlogPosting',
+      '@id': `${siteConfig.url}/blog/${post.alternateSlug}`,
+      inLanguage: post.alternateLocale === 'tr' ? 'tr-TR' : 'en-US',
+    }
   }
 
   return (
