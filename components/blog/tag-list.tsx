@@ -16,7 +16,7 @@ export function TagList({ tags, className }: TagListProps) {
         <span
           key={tag}
           className={cn(
-            'rounded-md px-2 py-1 text-xs font-medium',
+            'text-meta rounded-md px-2 py-1 font-medium',
             'bg-accent/10 text-accent',
             'border border-accent/20', /* Use clean border with subtle accent */
             'transition-colors duration-200'

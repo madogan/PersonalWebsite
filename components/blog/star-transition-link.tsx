@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { runViewTransition } from '@/lib/fractal-flow/view-transition'
+import { storeBlogVtOrigin } from '@/lib/fractal-flow/expand-overlay'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { cn } from '@/lib/utils'
 
@@ -16,6 +17,13 @@ export type BlogStarExpandDetail = {
 }
 
 export const BLOG_STAR_EXPAND_EVENT = 'blog-star-expand'
+export const BLOG_STAR_COLLAPSE_EVENT = 'blog-star-collapse'
+
+export function dispatchBlogCollapse(slug: string): void {
+  window.dispatchEvent(
+    new CustomEvent(BLOG_STAR_COLLAPSE_EVENT, { detail: { slug } })
+  )
+}
 
 type StarTransitionLinkProps = {
   href: string
@@ -56,15 +64,17 @@ export function StarTransitionLink({
           '.blog-star-tile'
         ) as HTMLElement | null
         const rect = (tile ?? e.currentTarget).getBoundingClientRect()
+        const detail: BlogStarExpandDetail = {
+          slug,
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+          width: rect.width,
+          height: rect.height,
+        }
+        storeBlogVtOrigin(slug, detail)
         window.dispatchEvent(
           new CustomEvent<BlogStarExpandDetail>(BLOG_STAR_EXPAND_EVENT, {
-            detail: {
-              slug,
-              x: rect.left + rect.width / 2,
-              y: rect.top + rect.height / 2,
-              width: rect.width,
-              height: rect.height,
-            },
+            detail,
           })
         )
         runViewTransition(() => {

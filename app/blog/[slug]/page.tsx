@@ -79,13 +79,13 @@ export default async function BlogPostPage({ params }: Props) {
   return (
     <>
       <JsonLd slug={slug} />
-      <BackButton label={ui.goBack} />
       <ArticlePortalFrame>
       <article
-        className="blog-star-tile terminal-wrap pb-12 pt-8 md:pb-20 md:pt-12"
+        className="blog-star-tile terminal-wrap pb-12 pt-4 md:pb-20 md:pt-6"
         style={{ viewTransitionName: `post-${slug}` } as CSSProperties}
       >
         <div className="mx-auto max-w-3xl">
+          <BackButton slug={slug} label={ui.goBack} />
           <header className="mb-8 md:mb-12">
             <TagList tags={post.tags} className="mb-4" />
 
