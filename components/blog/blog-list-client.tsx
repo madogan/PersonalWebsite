@@ -1,13 +1,11 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import Link from 'next/link'
-import { TagList } from '@/components/blog/tag-list'
+import { PostLogRow } from '@/components/blog/post-log-row'
+import { BlogStarCard } from '@/components/blog/blog-star-card'
 import { SearchBar } from '@/components/blog/search-bar'
 import { LocaleFilter } from '@/components/blog/locale-filter'
 import { Pagination } from '@/components/blog/pagination'
-import { Calendar, Clock, ArrowRight } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { getBlogUi } from '@/lib/blog-ui'
 import type { BlogPost } from '@/lib/mdx'
 
@@ -84,75 +82,19 @@ export function BlogListClient({
       </div>
 
       {posts.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
-          {posts.map((post, index) => {
-            const strings = getBlogUi(post.locale)
-            return (
-              <Link
-                key={post.slug}
-                href={`/blog/${post.slug}`}
-                className={cn(
-                  'loose-leaf-card paper-texture group p-6 md:p-8',
-                  'transition-all duration-300',
-                  'focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2',
-                  'animate-slide-up'
-                )}
-                style={{ animationDelay: `${index * 0.1}s` }}
-              >
-                <div className="relative space-y-4">
-                  <div className="absolute right-0 top-0">
-                    <span
-                      className={cn(
-                        'rounded-md px-2 py-1 text-xs font-medium',
-                        'bg-foreground/10 text-foreground/60',
-                        'border border-notebook-divider'
-                      )}
-                    >
-                      {post.locale.toUpperCase()}
-                    </span>
-                  </div>
-
-                  <TagList tags={post.tags.slice(0, 2)} />
-
-                  <h2 className="text-xl font-bold text-foreground transition-colors duration-200 group-hover:text-accent md:text-2xl">
-                    {post.title}
-                  </h2>
-
-                  <p className="line-clamp-3 text-foreground/70">
-                    {post.description}
-                  </p>
-
-                  <div className="flex items-center gap-4 pt-2 text-sm text-foreground/60">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="h-4 w-4" />
-                      <time dateTime={post.date}>
-                        {new Date(post.date).toLocaleDateString(
-                          post.locale === 'tr' ? 'tr-TR' : 'en-US',
-                          {
-                            year: 'numeric',
-                            month: 'short',
-                            day: 'numeric',
-                          }
-                        )}
-                      </time>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Clock className="h-4 w-4" />
-                      <span>
-                        {post.readingTime} {strings.minRead}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-2 text-sm font-medium text-accent">
-                    {strings.readMore}
-                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                  </div>
-                </div>
-              </Link>
-            )
-          })}
-        </div>
+        isFiltering ? (
+          <div>
+            {posts.map((post) => (
+              <PostLogRow key={post.slug} post={post} />
+            ))}
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {posts.map((post) => (
+              <BlogStarCard key={post.slug} post={post} />
+            ))}
+          </div>
+        )
       ) : (
         <div className="py-12 text-center">
           <p className="text-foreground/60">

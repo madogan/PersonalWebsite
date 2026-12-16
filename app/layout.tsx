@@ -1,26 +1,35 @@
 import type { Metadata } from 'next'
-import localFont from 'next/font/local'
+import { JetBrains_Mono, Source_Sans_3, Tektur } from 'next/font/google'
 import { cookies, headers } from 'next/headers'
-import { ThemeProvider } from '@/components/providers/theme-provider'
+import Script from 'next/script'
+import { ThemeProvider, THEME_STORAGE_KEY } from '@/components/providers/theme-provider'
 import { Footer } from '@/components/layout/footer'
-import { BottomNavigation } from '@/components/home/bottom-navigation'
-import { ThemeTogglePlacement } from '@/components/ui/theme-toggle-placement'
 import { PageTransition } from '@/components/transitions/page-transition'
+import { FractalCursorLayer } from '@/components/fractal/fractal-cursor-layer'
+import { BlogExpandOverlay } from '@/components/blog/blog-expand-overlay'
 import { siteConfig } from '@/lib/constants'
 import { HtmlLangSync } from '@/components/html-lang-sync'
+import { NeonSiteShell } from '@/components/neon-girih/site-shell'
 import './globals.css'
 
-const solitreo = localFont({
-  src: [
-    {
-      path: '../fonts/Solitreo/Solitreo-Regular.ttf',
-      weight: '400',
-      style: 'normal',
-    },
-  ],
-  variable: '--font-solitreo',
+const tektur = Tektur({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-tektur',
   display: 'swap',
-  preload: true,
+  weight: ['400', '500', '700'],
+})
+
+const jetbrains = JetBrains_Mono({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-jetbrains',
+  display: 'swap',
+})
+
+const sourceSans = Source_Sans_3({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-source-sans',
+  display: 'swap',
+  weight: ['400', '600'],
 })
 
 export const metadata: Metadata = {
@@ -77,20 +86,25 @@ export default async function RootLayout({
     langHeader === 'tr' || langCookie === 'tr' ? 'tr' : 'en'
 
   return (
-    <html lang={lang} suppressHydrationWarning>
+    <html lang={lang} className="dark" suppressHydrationWarning>
       <body
-        className={`${solitreo.variable} paper-texture font-sans antialiased`}
+        className={`${tektur.variable} ${jetbrains.variable} ${sourceSans.variable} antialiased`}
         suppressHydrationWarning
       >
+        <Script id="theme-init" strategy="beforeInteractive">
+          {`(function(){try{var k=${JSON.stringify(THEME_STORAGE_KEY)};var t=localStorage.getItem(k);var r=document.documentElement;if(t==='light'){r.classList.remove('dark');}else{r.classList.add('dark');}}catch(e){}})();`}
+        </Script>
         <ThemeProvider>
           <HtmlLangSync />
-          <div className="relative flex min-h-screen flex-col" suppressHydrationWarning>
-            <ThemeTogglePlacement />
-            <main className="flex-1">
-              <PageTransition>{children}</PageTransition>
-            </main>
+          <div className="relative flex min-h-screen flex-col">
+            <FractalCursorLayer />
+            <BlogExpandOverlay />
+            <NeonSiteShell>
+              <main className="relative z-10 flex-1">
+                <PageTransition>{children}</PageTransition>
+              </main>
+            </NeonSiteShell>
             <Footer />
-            <BottomNavigation />
           </div>
         </ThemeProvider>
       </body>

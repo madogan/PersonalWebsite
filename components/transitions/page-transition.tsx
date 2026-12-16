@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { runViewTransition } from '@/lib/fractal-flow/view-transition'
+import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { cn } from '@/lib/utils'
 
 type PageTransitionProps = {
@@ -10,27 +12,29 @@ type PageTransitionProps = {
 
 export function PageTransition({ children }: PageTransitionProps) {
   const pathname = usePathname()
-  const [isTransitioning, setIsTransitioning] = useState(false)
+  const reducedMotion = usePrefersReducedMotion()
   const [displayChildren, setDisplayChildren] = useState(children)
+  const isFirst = useRef(true)
 
   useEffect(() => {
-    setIsTransitioning(true)
-
-    const timer = setTimeout(() => {
+    if (isFirst.current) {
+      isFirst.current = false
       setDisplayChildren(children)
-      setIsTransitioning(false)
-    }, 150) // Half of transition duration
+      return
+    }
 
-    return () => clearTimeout(timer)
-  }, [pathname, children])
+    if (reducedMotion) {
+      setDisplayChildren(children)
+      return
+    }
+
+    runViewTransition(() => {
+      setDisplayChildren(children)
+    })
+  }, [pathname, children, reducedMotion])
 
   return (
-    <div
-      className={cn(
-        'transition-opacity duration-300 ease-in-out',
-        isTransitioning ? 'opacity-0' : 'opacity-100'
-      )}
-    >
+    <div className={cn('page-transition-root relative z-[2]', reducedMotion && 'transition-opacity duration-300')}>
       {displayChildren}
     </div>
   )

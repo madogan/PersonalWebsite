@@ -5,6 +5,88 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.2] - 2026-12-15
+
+### Fixed
+
+- In-view panels (hero at scroll 0): 600ms mount unfold to full chamfered mask; at-rest sections stay fully open.
+- Panel background uses chamfered rectangle (≤14px corners) covering content plus inset padding; sub-star badges sit outside top-right of cards.
+
+## [0.17.1] - 2026-12-15
+
+### Fixed
+
+- Star canvas and motif sit behind site chrome (`-z-10` canvas, `z-50` status bar + header).
+- Panel clip-path applies only to the opaque background layer; hero/body text renders whole and in-order.
+- Mobile level UI: 4px progress line + hideable floating pill (no full-width dock over content).
+
+## [0.17.0] - 2026-12-15
+
+### Changed
+
+- P1 mobile-first: native page scroll (no in-panel scroll); scroll-linked M1 star canvas; section panels unfold via symmetric octagon clip-path; sub-star stagger on experience, blog, and cert cards.
+- Level nav: fixed dock with bottom padding + slim scroll progress bar; desktop right-side nav unchanged.
+
+## [0.16.4] - 2026-12-15
+
+### Fixed
+
+- Mobile fractal panels size to content (short levels bottom-aligned); blog/experience may fill slot.
+
+## [0.16.3] - 2026-12-15
+
+### Fixed
+
+- Mobile level nav docked in flow below panel slot (no overlay); stage height uses measured chrome + safe-area.
+- Panel max-height constrained to stage main area; status bar shows yazı/konum before rol.
+
+## [0.16.2] - 2026-12-15
+
+### Fixed
+
+- Mobile P1: fractal star centered higher / larger; panel anchored low with safe scroll padding.
+- Level nav tucks away on panel scroll; bottom inset on panel content.
+- Status bar horizontal scroll with edge fade on small screens.
+
+## [0.16.1] - 2026-12-15
+
+### Fixed
+
+- Fractal readable panels: fully opaque surface, edge motif border only; hero rosette/backdrop omitted in P1 panels; larger body text contrast.
+
+## [0.16.0] - 2026-12-15
+
+### Added
+
+- Fractal site flow P1–P3: home scroll star dive, blog star View Transitions, cursor girih growth, muqarnas mobile menu.
+- Motif library under `public/motifs/`; `DESIGN.md` fractal system.
+
+## [0.15.1] - 2026-12-15
+
+### Fixed
+
+- Dark theme default with SSR (`class="dark"` + beforeInteractive script); theme toggle in header.
+- Stronger girih hero backdrop (star field + grid); status bar horizontal scroll on mobile.
+- Hero resume label `./resume` / `./özgeçmiş` (links to `/#experience`).
+
+## [0.15.0] - 2026-12-15
+
+_Release tag for Neon Girih redesign (same feature set as 0.14.0 commit on this branch)._
+
+## [0.14.0] - 2026-12-15
+
+### Added
+
+- Neon Girih / Siber Selçuklu terminal design system (`DESIGN.md`): Tektur + JetBrains Mono, neon tokens, HUD panels, log-line blog rows.
+- `NeonRosette` eight-point girih SVG hero ornament (straight straps only; no kûfî hooked-arm motifs).
+- Compile-time status bar (`getStatusBarData`) with real domain, role, location, post count, latest publish date, and stack labels.
+- Publish rhythm chart from MDX post dates and locales.
+
+### Changed
+
+- Home, blog, layout, footer, and article reading surfaces restyled for terminal HUD; article body uses Source Sans via `prose-terminal`.
+- Default theme set to dark for the neon palette; light mode uses pale stone + deep teal tokens.
+
 ## [0.13.0] - 2026-12-15
 
 ### Added

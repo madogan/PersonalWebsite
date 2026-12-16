@@ -13,14 +13,9 @@ export function ResumeSection({
 }: ResumeSectionProps) {
   return (
     <section className={cn('mb-12', className)}>
-      <h2
-        className={cn(
-          'mb-6 text-xl font-bold text-foreground',
-          'sm:text-2xl md:text-3xl lg:text-4xl'
-        )}
-      >
-        {title}
-      </h2>
+      {title ? (
+        <h2 className="mb-6 font-mono text-xl text-display sm:text-2xl">{title}</h2>
+      ) : null}
       <div className="space-y-4 md:space-y-6">{children}</div>
     </section>
   )
