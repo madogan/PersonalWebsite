@@ -22,7 +22,7 @@ export function PublishRhythmPanel({
 
   return (
     <div className="terminal-panel flex h-full flex-col">
-      <NeonSectionKick className="text-[10px] text-muted">{title}</NeonSectionKick>
+      <NeonSectionKick className="text-muted">{title}</NeonSectionKick>
       <div className="mt-4 flex h-32 flex-1 items-end gap-px border-b border-grid pb-1 md:h-36">
         {bars.map((bar) => (
           <RhythmBar
@@ -33,12 +33,12 @@ export function PublishRhythmPanel({
           />
         ))}
       </div>
-      <div className="mt-2 flex justify-between font-mono text-[9px] text-muted">
+      <div className="text-meta mt-2 flex justify-between text-muted">
         {ticks.map((t) => (
           <span key={t}>{t}</span>
         ))}
       </div>
-      <ul className="mt-4 flex flex-wrap gap-4 font-mono text-[10px] text-muted">
+      <ul className="text-meta mt-4 flex flex-wrap gap-4 text-muted">
         <li className="flex items-center gap-1.5">
           <span className="inline-block h-2 w-2 bg-neon" aria-hidden />
           {legendTr}

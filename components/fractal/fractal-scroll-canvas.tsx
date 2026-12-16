@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { drawStarField } from '@/lib/fractal-flow/draw-star-field'
 import { computeScrollLinkedZ } from '@/lib/fractal-flow/scroll-progress'
-import { createCanvasLoop } from '@/lib/fractal-flow/canvas-math'
+import { createCanvasLoop, fitCanvas } from '@/lib/fractal-flow/canvas-math'
 import { useFractalPalette } from '@/components/fractal/use-fractal-palette'
 import { useFractalScroll } from '@/components/fractal/fractal-scroll-context'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
@@ -35,6 +35,7 @@ export function FractalScrollCanvas() {
 
     let dirty = true
     let lastZ = -1
+    let blogSectionPaused = false
 
     const measure = (): void => {
       const anchors = remeasureSections()
@@ -45,15 +46,25 @@ export function FractalScrollCanvas() {
       setScrollState(z, activeIndex)
 
       const last = anchors[anchors.length - 1]
+      blogSectionPaused = activeIndex >= 2
       if (last) {
         const pastFractal =
           scrollY > last.top + last.height - vh * 0.25
-        paused = pastFractal
+        paused = pastFractal || blogSectionPaused
+      } else {
+        paused = blogSectionPaused
       }
     }
 
     const run = createCanvasLoop(canvas, () => {
-      if (paused) return
+      if (paused) {
+        if (blogSectionPaused && dirty) {
+          const { w, h } = fitCanvas(canvas, ctx, 'transparent')
+          ctx.clearRect(0, 0, w, h)
+          dirty = false
+        }
+        return
+      }
       if (dirty || Math.abs(zRef.current - lastZ) > 0.001) {
         dirty = false
         lastZ = zRef.current

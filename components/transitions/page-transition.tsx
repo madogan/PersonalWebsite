@@ -10,7 +10,32 @@ type PageTransitionProps = {
   children: React.ReactNode
 }
 
-function applyChildrenUpdate(update: () => void, reducedMotion: boolean): void {
+function isArticlePath(path: string): boolean {
+  return (
+    path.startsWith('/blog/') &&
+    path !== '/blog' &&
+    !path.includes('opengraph-image')
+  )
+}
+
+function isBlogListPath(path: string): boolean {
+  return path === '/blog' || path === '/'
+}
+
+function transitionTypes(
+  from: string,
+  to: string
+): string[] {
+  if (isArticlePath(from) && isBlogListPath(to)) return ['blog-collapse']
+  if (isBlogListPath(from) && isArticlePath(to)) return ['blog-expand']
+  return ['page']
+}
+
+function applyChildrenUpdate(
+  update: () => void,
+  reducedMotion: boolean,
+  types: string[]
+): void {
   if (reducedMotion) {
     update()
     return
@@ -21,11 +46,12 @@ function applyChildrenUpdate(update: () => void, reducedMotion: boolean): void {
     update()
     return
   }
-  runViewTransition(update)
+  runViewTransition(update, types)
 }
 
 export function PageTransition({ children }: PageTransitionProps) {
   const pathname = usePathname()
+  const prevPath = useRef(pathname)
   const reducedMotion = usePrefersReducedMotion()
   const [displayChildren, setDisplayChildren] = useState(children)
   const isFirst = useRef(true)
@@ -33,11 +59,16 @@ export function PageTransition({ children }: PageTransitionProps) {
   useEffect(() => {
     if (isFirst.current) {
       isFirst.current = false
+      prevPath.current = pathname
       setDisplayChildren(children)
       return
     }
 
-    applyChildrenUpdate(() => setDisplayChildren(children), reducedMotion)
+    const from = prevPath.current
+    prevPath.current = pathname
+    const types = transitionTypes(from, pathname)
+
+    applyChildrenUpdate(() => setDisplayChildren(children), reducedMotion, types)
   }, [pathname, children, reducedMotion])
 
   return (
