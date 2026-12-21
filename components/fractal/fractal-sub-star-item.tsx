@@ -28,8 +28,19 @@ export function FractalSubStarItem({
     const update = (): void => {
       const rect = el.getBoundingClientRect()
       const vh = window.innerHeight
-      const start = vh * 0.92 - index * 48
-      const prog = clamp01((start - rect.top) / 120)
+      const visibleTop = Math.max(rect.top, 0)
+      const visibleBottom = Math.min(rect.bottom, vh)
+      const visiblePx = Math.max(0, visibleBottom - visibleTop)
+      const targetPx = Math.min(rect.height, vh * 0.28)
+      const base = clamp01(visiblePx / Math.max(targetPx, 1))
+      const stagger = Math.min(index * 0.05, 0.4)
+      let prog = clamp01((base - stagger) / Math.max(1 - stagger, 0.2))
+
+      const atPageEnd =
+        document.documentElement.scrollHeight - (window.scrollY + vh) <= 4
+      if (atPageEnd && visiblePx > 0) {
+        prog = 1
+      }
       setP(prog)
     }
 

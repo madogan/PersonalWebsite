@@ -2,11 +2,17 @@ import { clamp01 } from '@/lib/fractal-flow/canvas-math'
 
 export type SectionAnchor = { index: number; top: number; height: number }
 
+export type ScrollLinkedZOptions = {
+  /** Document scroll root bottom (px from document top), e.g. home tail through footer. */
+  contentBottom?: number
+}
+
 /** Continuous fractal depth from native scroll + section geometry. */
 export function computeScrollLinkedZ(
   sections: SectionAnchor[],
   scrollY: number,
-  viewportH: number
+  viewportH: number,
+  options?: ScrollLinkedZOptions
 ): { z: number; activeIndex: number; sectionProgress: number } {
   if (sections.length === 0) {
     return { z: 0, activeIndex: 0, sectionProgress: 0 }
@@ -29,9 +35,19 @@ export function computeScrollLinkedZ(
   }
 
   const last = sections[sections.length - 1]
+  const lastBottom = last.top + last.height
   sectionProgress = clamp01((anchor - last.top) / Math.max(last.height, 1))
+  let z = sections.length - 1 + sectionProgress
+
+  const contentBottom = options?.contentBottom
+  if (contentBottom != null && contentBottom > lastBottom && anchor >= lastBottom) {
+    const tailSpan = Math.max(contentBottom - lastBottom, 1)
+    const tailProgress = clamp01((anchor - lastBottom) / tailSpan)
+    z = sections.length + tailProgress * 1.25
+  }
+
   return {
-    z: sections.length - 1 + sectionProgress,
+    z,
     activeIndex: sections.length - 1,
     sectionProgress,
   }
@@ -59,6 +75,11 @@ export function octagonUnfoldClip(progress: number): string {
   return panelUnfoldClip(progress)
 }
 
+function isAtPageScrollEnd(scrollY: number, viewportH: number): boolean {
+  if (typeof document === 'undefined') return false
+  return document.documentElement.scrollHeight - (scrollY + viewportH) <= 4
+}
+
 /** Section comfortably in view — panel should be fully open. */
 export function isSectionAtRest(
   rect: DOMRect,
@@ -70,5 +91,9 @@ export function isSectionAtRest(
   const inBand = anchorY >= sectionTop && anchorY <= sectionTop + rect.height
   const visible =
     rect.top <= viewportH * 0.22 && rect.bottom >= viewportH * 0.48
-  return inBand || visible
+  const pinnedAtEnd =
+    isAtPageScrollEnd(scrollY, viewportH) &&
+    rect.top < viewportH &&
+    rect.bottom > viewportH * 0.12
+  return inBand || visible || pinnedAtEnd
 }

@@ -73,11 +73,15 @@ export function FractalScrollProvider({ children }: { children: ReactNode }) {
     const sync = (): void => {
       const anchors = remeasureSections()
       if (anchors.length === 0) return
-      const { z, activeIndex: active } = computeScrollLinkedZ(
-        anchors,
-        window.scrollY,
-        window.innerHeight
-      )
+      const root = rootRef.current
+      const scrollY = window.scrollY
+      const vh = window.innerHeight
+      const contentBottom = root
+        ? root.getBoundingClientRect().top + scrollY + root.offsetHeight
+        : undefined
+      const { z, activeIndex: active } = computeScrollLinkedZ(anchors, scrollY, vh, {
+        contentBottom,
+      })
       setScrollState(z, active)
     }
     window.addEventListener('resize', sync)
