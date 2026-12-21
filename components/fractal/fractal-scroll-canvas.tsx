@@ -8,11 +8,17 @@ import { useFractalPalette } from '@/components/fractal/use-fractal-palette'
 import { useFractalScroll } from '@/components/fractal/fractal-scroll-context'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 
+function readHomeContentBottom(root: HTMLElement | null, scrollY: number): number | undefined {
+  if (!root) return undefined
+  const rect = root.getBoundingClientRect()
+  return rect.top + scrollY + rect.height
+}
+
 export function FractalScrollCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const palette = useFractalPalette()
   const reducedMotion = usePrefersReducedMotion()
-  const { remeasureSections, setScrollState } = useFractalScroll()
+  const { remeasureSections, setScrollState, rootRef } = useFractalScroll()
   const zRef = useRef(0)
 
   useEffect(() => {
@@ -35,36 +41,21 @@ export function FractalScrollCanvas() {
 
     let dirty = true
     let lastZ = -1
-    let blogSectionPaused = false
 
     const measure = (): void => {
       const anchors = remeasureSections()
       const scrollY = window.scrollY
       const vh = window.innerHeight
-      const { z, activeIndex } = computeScrollLinkedZ(anchors, scrollY, vh)
+      const contentBottom = readHomeContentBottom(rootRef.current, scrollY)
+      const { z, activeIndex } = computeScrollLinkedZ(anchors, scrollY, vh, {
+        contentBottom,
+      })
       zRef.current = z
       setScrollState(z, activeIndex)
-
-      const last = anchors[anchors.length - 1]
-      blogSectionPaused = activeIndex >= 2
-      if (last) {
-        const pastFractal =
-          scrollY > last.top + last.height - vh * 0.25
-        paused = pastFractal || blogSectionPaused
-      } else {
-        paused = blogSectionPaused
-      }
     }
 
     const run = createCanvasLoop(canvas, () => {
-      if (paused) {
-        if (blogSectionPaused && dirty) {
-          const { w, h } = fitCanvas(canvas, ctx, 'transparent')
-          ctx.clearRect(0, 0, w, h)
-          dirty = false
-        }
-        return
-      }
+      if (paused) return
       if (dirty || Math.abs(zRef.current - lastZ) > 0.001) {
         dirty = false
         lastZ = zRef.current
@@ -90,7 +81,7 @@ export function FractalScrollCanvas() {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
     }
-  }, [palette, reducedMotion, remeasureSections, setScrollState])
+  }, [palette, reducedMotion, remeasureSections, rootRef, setScrollState])
 
   if (reducedMotion) return null
 
