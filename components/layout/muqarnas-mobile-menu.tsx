@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { Menu, X } from 'lucide-react'
 import { navItems, getNavLabel } from '@/lib/nav'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
+import { headerIconButtonClassName } from '@/lib/header-icon-button'
 import { cn } from '@/lib/utils'
 import Image from 'next/image'
 
@@ -30,11 +31,11 @@ export function MuqarnasMobileMenu({ lang }: MuqarnasMobileMenuProps) {
   }, [open, reducedMotion])
 
   return (
-    <div className="relative md:hidden">
+    <div className="relative shrink-0 md:hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="rounded border border-grid p-2 text-neon focus:outline-none focus-visible:ring-2 focus-visible:ring-neon"
+        className={cn(headerIconButtonClassName, 'text-neon')}
         aria-expanded={open}
         aria-label={open ? 'Close menu' : 'Open menu'}
       >
