@@ -298,23 +298,6 @@
     view-transition-name: article-portal;
   }
 
-  .status-bar-scroll-wrap::after {
-    content: '';
-    pointer-events: none;
-    position: absolute;
-    right: 0;
-    top: 0;
-    z-index: 2;
-    height: 100%;
-    width: 2.5rem;
-    background: linear-gradient(to left, rgb(var(--color-panel)), transparent);
-  }
-
-  @media (min-width: 768px) {
-    .status-bar-scroll-wrap::after {
-      display: none;
-    }
-  }
 }
 
 @supports (view-transition-name: none) {

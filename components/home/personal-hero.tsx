@@ -20,11 +20,14 @@ export function PersonalHero({ lang }: { lang: 'en' | 'tr' }) {
           <p className="hero-body mt-2 font-sans text-base text-muted md:text-lg">
             {copy.heroCmd2}
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-wrap gap-2 sm:gap-3">
             <TerminalButton href="/blog">{copy.blog}</TerminalButton>
             <TerminalButton href="/#experience">{copy.resume}</TerminalButton>
             <TerminalButton href={siteConfig.links.github} external>
               {copy.github}
+            </TerminalButton>
+            <TerminalButton href={siteConfig.links.linkedin} external>
+              {copy.linkedin}
             </TerminalButton>
           </div>
         </div>

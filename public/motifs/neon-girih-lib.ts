@@ -355,7 +355,7 @@ export function mountScrollZoom(c: HTMLCanvasElement, reduced: boolean): { destr
     // HUD
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.font = "12px " + MONO;
     const cur = Math.round(z);
-    ctx.fillStyle = TQ; ctx.fillText("mad@selcuk:~$ cd " + LEVELS[cur].slug, 14, 22);
+    ctx.fillStyle = TQ; ctx.fillText("muhammedalidogan:~$ cd " + LEVELS[cur].slug, 14, 22);
     navHit = [];
     LEVELS.forEach((L: Level, i: number) => {
       const y = h / 2 - 50 + i * 24, label = narrow ? "0" + (i + 1) : "0" + (i + 1) + " " + L.name;
@@ -433,7 +433,7 @@ export function mountExpand(c: HTMLCanvasElement, reduced: boolean): { destroy: 
     const e = reduced ? 0 : ease(t), diag = Math.hypot(w, h);
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.font = "12px " + MONO; ctx.fillStyle = TQ;
     ctx.globalAlpha = reduced ? 1 - t : 1 - e;
-    ctx.fillText("mad@selcuk:~$ ls ~/blog   (bir yıldıza tıkla)", 14, 22); ctx.globalAlpha = 1;
+    ctx.fillText("muhammedalidogan:~$ ls ~/blog   (bir yıldıza tıkla)", 14, 22); ctx.globalAlpha = 1;
     tiles.forEach((T: { x: number; y: number; R: number }, i: number) => {
       if (i === open && !reduced) return;
       const a = open >= 0 ? (reduced ? 1 - t : 1 - e) : 1;
@@ -518,7 +518,7 @@ export function mountGrowth(c: HTMLCanvasElement, reduced: boolean, getMode: () 
   const draw = (): void => {
     const { w, h } = fit(c, ctx);
     for (let x = 32; x < w; x += 64) for (let y = 32; y < h; y += 64) { cStar(ctx, x, y, 9, SQ, 0); glow(ctx, DIM, 1, 0.9); }
-    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = TQ; ctx.font = "12px " + MONO; ctx.fillText("mad@selcuk:~$ imleci gezdir", 14, 22);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = TQ; ctx.font = "12px " + MONO; ctx.fillText("muhammedalidogan:~$ imleci gezdir", 14, 22);
     ctx.fillStyle = TX2; ctx.globalAlpha = 0.5; ctx.font = "bold " + Math.min(34, w * 0.07) + "px " + MONO; ctx.fillText("~/" + current.toLowerCase(), 14, h - 18); ctx.globalAlpha = 1;
     for (const b of blooms) drawBloom(b);
     // menü düğmesi
