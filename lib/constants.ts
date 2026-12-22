@@ -1,6 +1,10 @@
 import { getSiteConfig } from '@/lib/site'
 
-export const VERSION = '0.18.6'
+export const VERSION = '0.18.7'
+
+/** Static Neon Girih CV PDF (served from /public). */
+export const CV_PDF_HREF = '/resume.pdf'
+export const CV_PDF_DOWNLOAD_FILENAME = 'Muhammed-Ali-Dogan-CV-2026.pdf'
 
 /** Terminal-style navbar brand prompt (shown site-wide). */
 export const NAV_SHELL_PROMPT = 'muhammedalidogan:~$'
