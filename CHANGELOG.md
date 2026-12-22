@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Resume experience: add Aktif Tech Teknoloji A.Ş. (System Resilience and Application Performance, Apr 2026–Present); end Destel Bilişim Senior SRE at Apr 2026.
+- Resume experience: add Aktif Tech Teknoloji A.Ş. (System Resilience and Application Performance, Apr 2026–Present) with approved SRE/AIOps highlight bullets; end Destel Bilişim Senior SRE at Apr 2026.
 - Home fractal Özgeçmiş motif lines updated for the new role order.
 
 ## [0.18.4] - 2026-12-22
