@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.7] - 2026-12-22
+
+### Added
+
+- Downloadable Neon Girih CV PDF at `/resume.pdf`, with **Download CV (PDF)** in the experience section header and a `./cv.pdf` hero quick action.
+
+### Changed
+
+- Resume JSON: Aktif Tech role title aligned to LinkedIn (`System Resilience & Application Performance (Senior SRE)`) with verified impact bullets (~3,000 servers, Passo SRE agent ~15-minute RCA, AppDynamics forensics).
+- Resume JSON: Destel Bilişim Çözümleri A.Ş. experience bullets moved to past tense (ended Apr 2026), with confidentiality-safe reference to one of Türkiye's largest state-owned banks where enterprise clients apply.
+
 ## [0.18.6] - 2026-12-22
 
 ### Changed

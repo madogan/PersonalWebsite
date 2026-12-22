@@ -2,7 +2,7 @@ import { getHomeCopy, getHeroName } from '@/lib/home-copy'
 import { NeonSectionKick } from '@/components/neon-girih/section-kick'
 import { TerminalButton } from '@/components/neon-girih/terminal-button'
 import { NeonRosette } from '@/components/neon-girih/neon-rosette'
-import { siteConfig } from '@/lib/constants'
+import { CV_PDF_DOWNLOAD_FILENAME, CV_PDF_HREF, siteConfig } from '@/lib/constants'
 
 export function PersonalHero({ lang }: { lang: 'en' | 'tr' }) {
   const copy = getHomeCopy(lang)
@@ -23,6 +23,9 @@ export function PersonalHero({ lang }: { lang: 'en' | 'tr' }) {
           <div className="mt-8 flex flex-wrap gap-2 sm:gap-3">
             <TerminalButton href="/blog">{copy.blog}</TerminalButton>
             <TerminalButton href="/#experience">{copy.resume}</TerminalButton>
+            <TerminalButton href={CV_PDF_HREF} download={CV_PDF_DOWNLOAD_FILENAME}>
+              {copy.cvPdf}
+            </TerminalButton>
             <TerminalButton href={siteConfig.links.github} external>
               {copy.github}
             </TerminalButton>
