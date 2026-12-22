@@ -3,6 +3,7 @@
 import { useTheme } from 'next-themes'
 import { useEffect, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
+import { headerIconButtonClassName } from '@/lib/header-icon-button'
 import { cn } from '@/lib/utils'
 
 export function ThemeToggle() {
@@ -17,12 +18,7 @@ export function ThemeToggle() {
   if (!mounted) {
     return (
       <button
-        className={cn(
-          'relative inline-flex h-10 w-10 items-center justify-center rounded-lg',
-          'border border-grid bg-panel font-mono',
-          'transition-all duration-200 focus:outline-none',
-          'focus:ring-2 focus:ring-neon focus:ring-offset-2 focus:ring-offset-background'
-        )}
+        className={cn(headerIconButtonClassName, 'relative')}
         aria-label="Toggle theme"
       >
         <div className="h-5 w-5" />
@@ -35,13 +31,7 @@ export function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      className={cn(
-        'relative inline-flex h-10 w-10 items-center justify-center rounded-lg',
-        'border border-grid bg-panel font-mono',
-        'transition-all duration-200 focus:outline-none',
-        'focus:ring-2 focus:ring-neon focus:ring-offset-2 focus:ring-offset-background',
-        'group'
-      )}
+      className={cn(headerIconButtonClassName, 'relative group')}
       aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
     >
       <Sun

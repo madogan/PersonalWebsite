@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Menu, X } from 'lucide-react'
 import { navItems, getNavLabel } from '@/lib/nav'
+import { headerIconButtonClassName } from '@/lib/header-icon-button'
 import { cn } from '@/lib/utils'
 
 export function MobileSiteMenu({ lang }: { lang: 'en' | 'tr' }) {
@@ -12,11 +13,11 @@ export function MobileSiteMenu({ lang }: { lang: 'en' | 'tr' }) {
   const pathname = usePathname()
 
   return (
-    <div className="relative md:hidden">
+    <div className="relative shrink-0 md:hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="rounded border border-grid p-2 text-neon focus:outline-none focus-visible:ring-2 focus-visible:ring-neon"
+        className={cn(headerIconButtonClassName, 'text-neon')}
         aria-expanded={open}
         aria-label={open ? 'Close menu' : 'Open menu'}
       >

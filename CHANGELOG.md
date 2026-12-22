@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.9] - 2026-12-22
+
+### Fixed
+
+- Mobile header: theme toggle and hamburger menu share matching 40×40 chrome (`rounded-lg`, panel border, `focus-visible` ring) so they align on one row.
+
 ## [0.18.8] - 2026-12-22
 
 ### Added
