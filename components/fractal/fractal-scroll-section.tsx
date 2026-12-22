@@ -148,7 +148,7 @@ export function FractalScrollSection({
     >
       <FractalPanelProvider active={settled || reducedMotion}>
         <div
-          className="fractal-unfold-outer mx-auto max-w-3xl will-change-transform"
+          className="fractal-unfold-outer mx-auto w-full max-w-terminal will-change-transform"
           style={{ transform: scale === 1 ? undefined : `scale(${scale})` }}
         >
           <div className="fractal-unfold-frame relative min-h-[2rem] overflow-visible">

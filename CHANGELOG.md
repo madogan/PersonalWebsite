@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.4] - 2026-12-22
+
+### Fixed
+
+- Home fractal scroll panels (`FractalScrollSection`) now use the shared `max-w-terminal` width (72rem) instead of `max-w-3xl`, so hero, About + Publish Rhythm, blog, experience, and contact sections align with skills/certifications on wide desktops instead of squeezing into a narrow strip.
+
 ## [0.18.3] - 2026-12-21
 
 ### Fixed

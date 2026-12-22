@@ -1,6 +1,6 @@
 import { getSiteConfig } from '@/lib/site'
 
-export const VERSION = '0.18.3'
+export const VERSION = '0.18.4'
 
 export const siteConfig = getSiteConfig()
 
