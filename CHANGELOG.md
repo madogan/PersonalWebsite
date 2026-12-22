@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.6] - 2026-12-22
+
+### Changed
+
+- Resume: Aktif Tech Teknoloji A.Ş. fourth experience bullet reframed from protocol-specific MCP wording to reliability platforms and AI tooling engineering phrasing.
+
 ## [0.18.5] - 2026-12-22
 
 ### Changed

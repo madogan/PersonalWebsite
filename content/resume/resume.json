@@ -58,7 +58,7 @@
         "Multi-Subsidiary Enterprise Infrastructure: Core member of the Systems Engineering team operating mission-critical infrastructure across nearly 3,000 servers powering Aktif Bank's fintech ecosystem—including N Kolay, PAVO, Passo, UPT, E-Kent, Pay N Kolay, and Sigortayeri.",
         "Agentic AIOps & IT Transformation: Spearheading the AI transformation of enterprise IT systems management, evolving operations toward agent-driven AIOps workflows and safe production automation.",
         "Multi-Agent SRE & Automated RCA: Architecting multi-agent SRE systems for automated incident triage, troubleshooting, and root cause analysis (RCA) across distributed banking and payment workloads.",
-        "Enterprise MCP Engineering: Designing and building Model Context Protocol (MCP) servers and integrations connecting enterprise infrastructure tooling to AI agents with clear operational boundaries.",
+        "Reliability Platforms & AI Tooling Engineering: Engineering custom backend services, protocol adapters, and internal automation platforms (Python / TypeScript) that integrate enterprise infrastructure and observability stacks with AI agents under strict operational boundaries.",
         "Governable & Auditable AI Architecture: Establishing security, auditability, and governance controls for enterprise IT agents to ensure safe, traceable, and policy-compliant execution in regulated environments."
       ]
     },
