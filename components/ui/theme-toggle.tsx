@@ -52,7 +52,6 @@ export function ThemeToggle() {
             : '-rotate-90 scale-0 opacity-0'
         )}
       />
-      <span className="sr-only">Toggle theme</span>
     </button>
   )
 }

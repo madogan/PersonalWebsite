@@ -4,7 +4,7 @@ import { ThemeToggle } from '@/components/ui/theme-toggle'
 
 export function HeaderThemeToggle() {
   return (
-    <div className="no-print shrink-0">
+    <div className="no-print flex shrink-0">
       <ThemeToggle />
     </div>
   )

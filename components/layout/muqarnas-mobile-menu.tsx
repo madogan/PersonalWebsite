@@ -31,7 +31,7 @@ export function MuqarnasMobileMenu({ lang }: MuqarnasMobileMenuProps) {
   }, [open, reducedMotion])
 
   return (
-    <div className="relative shrink-0 md:hidden">
+    <div className="relative flex shrink-0 md:hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
