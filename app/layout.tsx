@@ -87,7 +87,7 @@ export default async function RootLayout({
     langHeader === 'tr' || langCookie === 'tr' ? 'tr' : 'en'
 
   return (
-    <html lang={lang} className="dark" suppressHydrationWarning>
+    <html lang={lang} suppressHydrationWarning>
       <body
         className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrains.variable} antialiased`}
         suppressHydrationWarning

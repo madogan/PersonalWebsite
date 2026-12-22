@@ -13,10 +13,8 @@ export function ArticleHeaderBack() {
   const match = pathname.match(ARTICLE_PATH)
   if (!match) return null
 
-  const label =
-    typeof document !== 'undefined' && document.documentElement.lang === 'tr'
-      ? '← blog'
-      : '← blog'
+  const visibleLabel = 'blog'
+  const ariaLabel = 'Back to blog'
 
   return (
     <button
@@ -41,11 +39,11 @@ export function ArticleHeaderBack() {
         'font-mono text-meta text-muted transition-colors hover:border-neon/50 hover:text-neon',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-neon focus-visible:ring-offset-2 focus-visible:ring-offset-background'
       )}
-      aria-label={label}
-      title={label}
+      aria-label={ariaLabel}
+      title={ariaLabel}
     >
       <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
-      <span className="hidden sm:inline">{label}</span>
+      <span className="hidden sm:inline">{visibleLabel}</span>
     </button>
   )
 }

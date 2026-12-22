@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Home fractal scroll panels (`FractalScrollSection`) now use the shared `max-w-terminal` width (72rem) instead of `max-w-3xl`, so hero, About + Publish Rhythm, blog, experience, and contact sections align with skills/certifications on wide desktops instead of squeezing into a narrow strip.
+- Theme toggle stays in sync site-wide: removed hard-coded `dark` on `<html>` that fought `next-themes`, sync fractal canvas palette to `html` class changes, and enable atomic theme updates via `disableTransitionOnChange`.
+- Article header back control shows one arrow (`[icon] blog`) instead of `← ← blog`.
+
+### Changed
+
+- Removed the top telemetry/status bar site-wide; header is now a single chrome row.
+- Navbar terminal prompt is `muhammedalidogan:~$` (replacing `mad@selcuk:~$`).
+- Hero quick actions add `linkedin` beside `github`, using the configured LinkedIn profile URL.
 
 ## [0.18.3] - 2026-12-21
 
