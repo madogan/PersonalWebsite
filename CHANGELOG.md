@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.8] - 2026-12-22
+
+### Added
+
+- Blog post: [Enterprise Agentic AI Reference Architecture](/blog/enterprise-agentic-ai-reference-architecture) with client-side Mermaid diagram rendering for architecture figures.
+- Mermaid support in blog MDX (`language-mermaid` fenced blocks) with Neon Girih–aligned theme variables; GFM tables via `remark-gfm`.
+
+### Changed
+
+- Resume JSON: Aktif Tech experience updated to six approved impact bullets (Passo SRE agent, Redis/IIS RCA, multi-layer triage, alert automation, agentic AI governance).
+- Replaced `public/resume.pdf` with the December 2026 two-page CV (updated Aktif bullets and References).
+
 ## [0.18.7] - 2026-12-22
 
 ### Added
