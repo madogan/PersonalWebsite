@@ -1,0 +1,367 @@
+---
+title: 'Enterprise Agentic AI Reference Architecture: Identity, Risk Tiers, and MCP Governance for Regulated Environments'
+description: >-
+  A vendor-neutral reference architecture for running AI agents safely in regulated enterprise environments—covering four-plane separation, T0–T3 risk tiers, three-identity permission intersection, central ITSM-bound approvals, federated MCP governance, and L1–L8 defense in depth.
+date: '2026-12-22'
+tags:
+  - SRE
+  - AIOps
+  - Platform Engineering
+  - MCP
+  - AI Security
+  - Reference Architecture
+locale: en
+---
+
+
+## 1. Why Model-Level Safety Is Never Enough
+
+Most enterprise AI agent pilots start with an LLM, a few Model Context Protocol (MCP) servers, and a system prompt saying *"never run destructive commands."* That works in a sandbox. It breaks the moment an agent touches production infrastructure, regulated data, or change-controlled systems.
+
+The distinction is architectural:
+
+- **An LLM generates text.** Alone, it cannot query a server, read logs, or restart a VM.
+- **An agent is software** that invokes models and tools in a loop based on intermediate outputs.
+- **Security belongs to the surrounding platform**—the agent runtime, gateways, policy engine, approval service, and target ACLs.
+
+Prompt guardrails are useful filters, not security boundaries. Any event log, runbook, or ticket can carry indirect prompt injection. If a system-prompt sentence is the only barrier before a production write, it will eventually fail.
+
+Industry data reflects this gap. In the Bank of England and FCA's 2024 survey of 118 UK financial firms, 75% used AI, yet only 2% of reported use cases made fully autonomous decisions. Gartner's 2025 analysis projected that over 40% of agentic AI projects will be canceled by the end of 2027 due to cost, unclear value, and inadequate risk controls. Moving beyond pilots requires treating agents as untrusted, bounded workloads—governed by the same identity, change-management, and audit rigor as any production system.
+
+This post outlines a vendor-neutral reference architecture for regulated enterprises (banking, healthcare, telecom, critical infrastructure, and large-scale IT operations) anchored on three goals: **manageability** (central inventory, ownership, lifecycle), **security** (least privilege, risk-tiered approvals, technical enforcement), and **auditability** (tamper-resistant traceability across humans, agents, models, and tools).
+
+---
+
+## 2. The Four-Plane Reference Architecture
+
+Rather than letting an agent talk directly to models, knowledge stores, and operational APIs, the architecture separates four functional planes intersected by a cross-cutting audit and security rail:
+
+1. **Human & Client Plane:** The Enterprise AI Client where authenticated operators submit requests, read responses, and view approval status. The client *displays* status—it never grants high-risk approvals.
+2. **Agent Plane:** The Agent Runtime and individual agents. The runtime manages prompts, guardrails, deterministic workflows, MCP bindings, and context retrieval (session history, agent memory, corporate knowledge bases, allowlisted web retrieval) through its own ACL-enforced data layer.
+3. **Gateway, Decision & Policy Plane:** An **LLM Gateway** (model calls) and an **MCP Gateway** (tool calls). Neither authorizes calls alone. Both route decisions to a central **Approval Service**, which classifies risk (T0–T3), queries the **Policy Engine** (allow, deny, or additional approval), and—for T3 actions—validates centralized **ITSM / Change Management** approval records before any tool call is forwarded.
+4. **Endpoints & Target Systems Plane:** Approved enterprise LLM services, isolated MCP servers, and downstream targets (compute, directory, network, mail, management platforms) enforcing native ACLs.
+5. **Cross-Cutting Audit & Security Plane:** Tamper-evident central logging/tracing (correlation IDs + T3 audit references), SIEM/SOC anomaly detection, vault-backed service identities, and a kill switch to halt an agent, tool, or model route on risk.
+
+```mermaid
+flowchart TB
+    subgraph HC["HUMAN & CLIENT PLANE"]
+        HR["Human Roles<br/>Requester · Operations"] -->|request| AIC["Enterprise AI Client<br/>Request · Response · Approval Status"]
+    end
+
+    subgraph AP["AGENT PLANE"]
+        AG["Agent<br/>Executes task · Guardrails applied"] <-->|context| AR["Agent Runtime<br/>Agents · Prompts · Guardrails · MCP · Publishing"]
+        AR <-->|after allow| DS["Data Sources<br/>Session history · Agent memory<br/>Corporate KB · Allowlisted web<br/>(Runtime data layer: ACL / scope / retention)"]
+    end
+
+    AIC -->|agent selection / context| AR
+
+    subgraph GW["GATEWAYS"]
+        LLMG["LLM Gateway<br/>Routes model calls;<br/>logs access & usage"]
+        MCPG["MCP Gateway<br/>Inspects tool calls;<br/>routes to approved MCPs"]
+    end
+
+    subgraph DR["DECISION / ROUTING"]
+        AS["Approval Service<br/>Classifies request T0–T3<br/>T0–T2: Policy + required approvals<br/>T3: Central ITSM + Policy check"]
+    end
+
+    subgraph PP["POLICY PLANE"]
+        PE["Policy Engine<br/>Allow · Deny · Additional Approval"]
+    end
+
+    subgraph T3C["T3 CENTRAL CONTROL"]
+        AST3["Approval Service (T3)<br/>ITSM + Operation Context<br/>Enforced by Gateway"] <--> ITSM["ITSM / Change Mgmt<br/>Approval Record"]
+    end
+
+    AG -->|model / tool call| GW
+    AR <-->|runtime access decision| AS
+    LLMG <-->|decision req / resp| AS
+    MCPG <-->|decision req / resp| AS
+    AS <--> PE
+    AS <--> AST3
+
+    subgraph EP["MODEL & TOOL ENDPOINTS"]
+        MOD["Approved Models<br/>Enterprise LLM services"]
+        MCPS["MCP Servers<br/>Execute allowed tools"]
+    end
+
+    subgraph TS["TARGET SYSTEMS"]
+        TGT["Operational Targets<br/>Compute · Identity · Network · Mail · Management"]
+    end
+
+    LLMG <-->|after allow| MOD
+    MCPG <-->|after allow| MCPS
+    MCPS <-->|scoped access| TGT
+
+    subgraph SEC["AUDIT & SECURITY (CROSS-CUTTING)"]
+        LOG["Central Log / Trace<br/>Request · Decision · Approval · Result<br/>Correlation ID · T3 Audit Ref · Tamper-evident"]
+        SIEM["SIEM / SOC<br/>Anomaly detection · Alerting"]
+        VAULT["Secret & Identity<br/>Service identities · Vault · Least privilege"]
+        KS["Kill Switch<br/>Halts agent, tool, or model route on risk"]
+    end
+
+    HC -.->|audit trail| SEC
+    AP -.->|audit trail| SEC
+    GW -.->|gateway call/response traces| SEC
+    PP -.->|audit trail| SEC
+    T3C -.->|audit trail| SEC
+```
+
+**Core invariant:** No agent reaches a model, knowledge base, or target system without traversing a central policy decision point.
+
+---
+
+## 3. T0–T3 Risk Tiers & Central Approval Control
+
+Every tool and workflow is classified into one of four risk tiers (**T0–T3**). Target criticality or bulk blast radius can dynamically elevate the tier at runtime.
+
+| Tier | Definition | Example Tools | Baseline Controls |
+| :--- | :--- | :--- | :--- |
+| **T0** | Read-only internal knowledge base search. | `search_kb` | Authenticated user, user + agent permission check, source scope, access log. |
+| **T1** | Scoped read-only telemetry from systems the user is authorized to inspect. | `get_vm_health`, `event_summary`, `directory_user_lookup` | T0 controls + host/OU scope boundary, sensitive field masking, target ACL check. |
+| **T2** | Bounded write or low-blast-radius change. | `create_ticket`, `snapshot_create`, `service_restart` | Policy check, risk-appropriate role or staged approvals, strict parameter bounds, idempotent execution, full audit log, independent pentest. |
+| **T3** | High-impact, wide-scope, or hard-to-reverse critical action. | `vm_delete`, `directory_user_delete`, `bulk_endpoint_deploy` | **No direct execution.** MCP Gateway routes to Approval Service, which centrally validates a bound ITSM approval + positive Policy Engine decision. Missing/mismatched approvals hard-stop at the gateway. Requires maintenance-window check and dedicated deterministic execution service. |
+
+### Central T3 Binding: Why Approvals Must Live Outside Chat
+
+Asking *"Reply YES to confirm"* inside an AI chat window is vulnerable to UI spoofing, prompt manipulation, and replay. For T3 actions, the Approval Service generates a **single-use, opaque, unpredictable operation reference** centrally bound to:
+- Verified human principal and session context
+- Agent identity and version
+- Exact action, target resource, validated parameters, scope, and TTL
+
+The user (or agent drafting for the user) opens an ITSM change ticket linked to that reference. After the required sequential reviewers (e.g., operations lead, security, target owner) approve in ITSM, the user **re-triggers** the action. On re-trigger, the Approval Service verifies the active ITSM approval, confirms exact context match, **atomically marks the approval as consumed** in a central store, and requests a fresh Policy Engine decision. Only then does the MCP Gateway forward the call. The reference itself grants zero privilege, and ITSM verification is never duplicated inside individual MCP servers.
+
+---
+
+## 4. Three Distinct Identities & Permission Intersection
+
+Three separate identities participate in every call. Collapsing them into one shared service account—or letting an agent impersonate a human—breaks least privilege and attribution.
+
+| Identity Type | Represents | Example |
+| :--- | :--- | :--- |
+| **Human Principal** | Authenticated requester or ITSM stage approver (SSO + MFA). | `user-123` |
+| **Non-Human Agent Identity** | Logical/workload identity of the agent, scoped to specific tasks and tools. | `act.incident-triage` |
+| **Service Identity** | Least-privilege backend credential used by the Agent Runtime data layer or MCP server (gMSA / vault-rotated). | `svc.runtime-context`, `svc.mcp-eventlog` |
+
+### Permission Intersection (No Privilege Inheritance)
+
+An agent never inherits a user's admin rights, and a user cannot use an agent to exceed their own permissions. Every call evaluates the intersection:
+
+`Allow ⟺ Human Permitted ∧ Agent Scope Permitted ∧ Policy Engine Allow ∧ Target ACL Allow (∧ T3 ITSM Valid)`
+
+```mermaid
+flowchart LR
+    subgraph ID["IDENTITY & REQUEST"]
+        CR["AI Client / Agent Runtime<br/>Verified User + Agent<br/>Action, Target & Session<br/>(Never extracted from LLM text)"]
+    end
+
+    GW["Gateway<br/>LLM: model call<br/>MCP: tool call<br/>Carries request & decision"]
+
+    subgraph CLS["CLASSIFICATION"]
+        AS["Approval Service<br/>Determines risk: T0–T3<br/>Routes decisions & results<br/>Returns deny / missing approval"]
+    end
+
+    subgraph POL["POLICY ENGINE"]
+        PE["User + Agent Authorization<br/>Action, Target & Scopes<br/>Allow · Deny · Additional Approval<br/>(T3: evaluated after valid ITSM check)"]
+    end
+
+    TGT["Target Resource / Execution<br/>Target ACL check after allow & approvals<br/>Result returns along call path"]
+
+    CR <-->|request / result| GW
+    GW <-->|decision / result| AS
+    AS <-->|T0–T2 / T3 approved| PE
+    AS <-->|allow / result or error| TGT
+
+    subgraph T3BOX["T3: CENTRAL ITSM APPROVAL CONTROL"]
+        AST3["Approval Service<br/>ITSM + Context Verification<br/>Gateway enforces decision"]
+        ITSM["ITSM Approval Record<br/>Current approval, ref & scope<br/>Deny / missing / unreachable: STOP"]
+        NOAPP["If No Approval: Return to User<br/>User or agent opens linked ITSM ticket.<br/>Wait for required approval chain."]
+        RETRIG["Re-trigger After Approval<br/>Same context & approval re-verified."]
+
+        AST3 <-->|query / status| ITSM
+        ITSM -->|approval missing| NOAPP
+        NOAPP --> RETRIG
+    end
+
+    AS -->|T3: central ITSM check| AST3
+    AST3 -->|approval / check result| AS
+    RETRIG -.->|re-trigger: gateway repeats central checks| GW
+```
+
+**Key identity rules:**
+- **Dual-path enforcement:** Context/KB retrieval traverses the Agent Runtime data layer; operational tools traverse the MCP Gateway. Both enforce Approval Service + Policy Engine + target ACLs.
+- **No token passthrough:** User session tokens are never forwarded raw to MCP servers or targets. Each MCP uses a short-lived, target-scoped service credential (an Event Log credential cannot call a hypervisor API).
+- **Scheduled jobs:** Autonomous jobs never fabricate a human principal; they run under a registered job identity with an accountable owner and bounded scope.
+- **Directory prefixes vs. OAuth claims:** IdP/AD prefixes (`act.*`, `svc.*`) are distinct from RFC 8693 `sub`/`act` claims, which must be configured explicitly in the IdP.
+- **No interactive logon & live revocation:** Service/agent accounts block interactive login; permission changes immediately re-evaluate on subsequent calls.
+
+---
+
+## 5. End-to-End Walkthrough: From CPU Alert to Audited Execution
+
+An on-call engineer asks the Enterprise AI Client: *"Host `app-node-01` fired a CPU alert over the last hour—find the cause and prepare a restart request if needed."*
+
+1. **Identity binding:** The engineer authenticates via SSO + MFA (short-lived session). The Agent Runtime binds verified `user-123` and `act.incident-triage`—never trusting identities from LLM text.
+2. **Input inspection:** Guardrails screen for prompt injection and sensitive data leakage.
+3. **Deterministic workflow selection:** The LLM classifies intent as *performance triage*, mapping to a predefined deterministic workflow—no freeform step invention.
+4. **Context retrieval (Runtime path):** To read a runbook or prior notes, the agent queries the Agent Runtime, which checks Approval Service → Policy Engine → source ACL before returning scoped content.
+5. **Operational telemetry reads (MCP Gateway path):** The agent calls `get_vm_health` and `event_summary` via MCP Gateway. Approval Service classifies both as T1; Policy Engine approves; MCP servers enforce host-level ACLs.
+6. **Change draft:** Using telemetry evidence, the agent drafts a restart change request. Opening the ITSM ticket grants **no** execution authority.
+7. **Central T3 ITSM pre-check:** Calling `vm_restart` (classified T3) hits MCP Gateway → Approval Service. With no completed ITSM approval for the bound operation context, the gateway **hard-stops** the call (no Policy Engine decision is issued) and instructs the engineer to complete ITSM approval.
+8. **ITSM approval chain:** Designated reviewers approve the change record in ITSM. The engineer then re-triggers the restart.
+9. **Re-verification & idempotent execution:** Gateway and Approval Service re-verify the ITSM record and context binding, atomically mark the approval `consumed`, and get a fresh `allow` from the Policy Engine. The approved MCP server executes `vm_restart` via a deterministic operations service using an idempotency key.
+10. **Correlated audit trail:** Every hop is recorded centrally. Each call carries its own `correlation_id`, while the initial block and post-approval re-trigger share a `t3_audit_ref`.
+
+---
+
+## 6. Federated MCP Governance & Lifecycle
+
+Centralizing every MCP integration in one team creates a bottleneck; letting teams deploy ungoverned MCP servers creates shadow IT. The reference model combines **federated development with centralized runtime controls**:
+
+- **Platform Engineering:** Owns the AI Client, Agent Runtime, gateways, standards, and approved MCP catalog.
+- **MCP Engineering:** Evaluates catalog entries, official vendor MCPs, and open-source candidates before custom builds; owns packaging, testing, and versioning.
+- **Target System Owners:** Define permitted operations, least-privilege scopes, and acceptance tests.
+- **Security Architecture:** Defines T0–T3 classification rules, policy baselines, and pentest gates.
+- **Change Management:** Owns ITSM workflows and central Approval Service integration.
+- **Infrastructure & SRE:** Operates isolated hosting zones, egress allowlists, monitoring, and incident response.
+
+| Hosting Option | Pros | Cons | Assessment |
+| :--- | :--- | :--- | :--- |
+| **A. Central MCP Platform** | Single audit choke point; unified identity, logging, and secrets. | Upfront setup; potential onboarding queue. | **Recommended baseline** |
+| **B. Per-Team Self-Hosted** | Fast prototyping; team autonomy. | Fragmented audit; inconsistent security controls. | **Prototypes only** |
+| **C. Hybrid** | Read MCPs centralized; T2+ write MCPs in isolated zones sharing gateway/policy/catalog. | Two runtime zones to operate. | **Mature evolution of A** |
+
+*(Windows-heavy targets—AD, Event Log, Exchange, endpoint management—using WinRM, LDAPS, or PowerCLI should run in a dedicated, segmented Windows execution zone.)*
+
+### Mandatory MCP Engineering & Release Gates
+
+- **Catalog-only, default-deny:** Only registered tools with recorded owner, version, target scope, and risk tier are callable.
+- **Zero raw command strings:** Tools never accept raw PowerShell, Bash, SQL, or LDAP filters—only strictly typed, fixed-schema parameters.
+- **Read-only by default:** Write actions live in separate tools/servers with explicit T2/T3 tiers.
+- **SSRF & egress controls:** Allowlisted targets, restricted redirects, and blocked unrestricted egress.
+- **Release verification:** Every MCP—including official vendor or open-source servers—passes unit tests, negative auth tests, prompt-injection tests, T3 replay/mismatch tests, dependency scans, signed container images, and version pinning. **T2+ tools require an independent pentest.**
+- **Schema drift & shadow mode:** Tool descriptions/schemas are version-pinned and require re-approval on change. Lifecycle: *Request → Evaluate/Build → Security Review → Shadow Mode (recommends only) → Catalog & Production → Monitor, Update & Retire.*
+
+---
+
+## 7. Auditability, Defense in Depth (L1–L8), and Threat Model
+
+### Tamper-Resistant Audit Logs
+
+The central audit store runs under credentials isolated from the Agent Runtime and agents—**no agent can alter or delete its own logs**. Passwords, tokens, and raw T3 codes/MACs are never logged.
+
+**Example 1 — Runtime Context Read:**
+
+```json
+{
+  "correlation_id": "c-7f3a91b2",
+  "timestamp": "2026-12-22T13:46:30+03:00",
+  "human_principal": "user-123",
+  "client": "Enterprise-AI-Client",
+  "agent": { "id": "act.incident-triage", "version": "1.4.2", "platform": "Agent-Runtime" },
+  "service_principal": "svc.runtime-context",
+  "request_path": "runtime_context",
+  "event_type": "context_read",
+  "source": { "type": "corporate_memory", "id": "kb-runbook-17", "scope": "user+agent" },
+  "source_acl": "allow",
+  "policy_decision": {
+    "service": "Policy Engine",
+    "decision_id": "pd-9012",
+    "result": "allow",
+    "version": "2026.12.01"
+  },
+  "approval_flow": {
+    "service": "Approval Service",
+    "required": false,
+    "channel": "ITSM",
+    "workflow_id": null,
+    "status": "not_required",
+    "stages": []
+  },
+  "result": "success",
+  "latency_ms": 184
+}
+```
+
+**Example 2 — Two-Step T3 Flow (`approval_missing` → Re-trigger → `consumed`):**
+
+```json
+[
+  {
+    "correlation_id": "c-t3-01",
+    "t3_audit_ref": "op-audit-42",
+    "risk_tier": "T3",
+    "itsm_check": "approval_missing",
+    "policy_decision_id": null,
+    "result": "not_executed"
+  },
+  {
+    "correlation_id": "c-t3-02",
+    "t3_audit_ref": "op-audit-42",
+    "risk_tier": "T3",
+    "itsm_record_id": "CHG-10482",
+    "itsm_check": "approval_valid",
+    "binding_check": "matched",
+    "policy_decision_id": "pd-456",
+    "policy_result": "allow",
+    "target_access_check": "allow",
+    "approval_use_state": "consumed",
+    "result": "success"
+  }
+]
+```
+
+### Defense in Depth (L1–L8)
+
+- **L1 — Channel & Identity:** SSO, MFA, session controls; human/agent/service separation; gateway network controls.
+- **L2 — Input & Context Hygiene:** Prompt-injection screening; all retrieved logs, docs, and memory treated as untrusted data.
+- **L3 — Runtime Agent Controls:** Guardrails, deterministic workflows, output schemas—never substitutes for Policy Engine or ACLs.
+- **L4 — Controlled Call Paths:** Models via LLM Gateway, tools via MCP Gateway, context via Runtime → Approval Service → Policy Engine; direct bypasses blocked.
+- **L5 — Classification, Policy & Human Approval:** Central T0–T3 classification, Policy Engine decisions, and ITSM-bound approvals.
+- **L6 — Data Protection:** Source ACLs, user + agent scoping, field masking, and retention policies.
+- **L7 — Execution & Network Isolation:** Segmented runtimes, egress allowlists, sandboxing/read-only filesystems, vault-managed least-privilege secrets.
+- **L8 — Audit, Monitoring & Kill Switch:** Correlated tamper-evident logs, SIEM anomaly alerts, and kill-switch runbooks to halt agents, revoke credentials, or isolate runtimes.
+
+**Hard boundaries (never allowed):** Executing raw LLM output as shell/SQL/API calls; self-modifying agent policies; bypassing gateways; treating chat replies as T3 approvals; embedding secrets in system prompts; letting agents write/delete audit logs; or unrestricted internet egress.
+
+### Threat Model: OWASP Agentic Top 10 (2026) & MCP Risks
+
+| OWASP Agentic Risk (2026) | Architectural Mitigation |
+| :--- | :--- |
+| **Agent Goal Hijack** | Deterministic workflow contracts, input screening, out-of-model authorization boundaries. |
+| **Tool Misuse** | Gateway allowlists, typed schemas, central T3 context-bound ITSM approval + atomic single-use tracking, tool idempotency. |
+| **Identity & Privilege Abuse** | Verified human + agent binding, isolated service credentials, Policy Engine permission intersection, short-lived tokens. |
+| **Agentic Supply Chain** | Approved MCP catalog, signed images, version pinning, dependency scanning, SBOMs. |
+| **Unexpected Code Execution** | Sandboxing, ban on raw command execution, strict egress limits. |
+| **Memory & Context Poisoning** | RAG write limits, source trust labels, context TTLs, untrusted-data handling. |
+| **Insecure Inter-Agent Communication** | Authenticated, schema-validated inter-agent messages. |
+| **Cascading Failures** | Circuit breakers, timeouts, execution budgets, staged rollouts. |
+| **Human-Agent Trust Exploitation** | Approval screens show verified, masked raw operation details—not just agent summaries. |
+| **Rogue Agent** | Kill switch, SIEM anomaly detection, alerts on uncataloged/denied calls. |
+
+**MCP-Specific Risks:**
+- **Confused Deputy:** Per-client consent records, exact `redirect_uri` matching, and OAuth `state` validation on proxy flows.
+- **Service-Account Privilege Escalation:** Bounded by human ∩ agent intersection, least-privilege service accounts, and target ACLs.
+- **Token Passthrough:** Prohibited; downstream calls use scoped, short-lived service identities.
+- **Tool Poisoning & Shadowing:** Version-pinned tool descriptions requiring re-approval on change; server-prefixed immutable tool IDs.
+- **Session/State Hijacking:** Unpredictable session IDs bound server-side to verified identities; possession alone never grants access.
+- **T3 Approval Replay:** Central atomic consumption and strict context binding in the Approval Service.
+- **SSRF:** Allowlisted targets, redirect controls, and restricted network egress.
+
+---
+
+## 8. References
+
+1. **MCP Authorization Specification (2026-07-28):** https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+2. **MCP Security Best Practices (2026-07-28):** https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices
+3. **OWASP Top 10 for Agentic Applications (2026):** https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/
+4. **OWASP AISVS — C09 Orchestration and Agentic Action:** https://github.com/OWASP/AISVS/blob/main/1.0/en/0x10-C09-Orchestration-and-Agentic-Action.md
+5. **NIST AI Risk Management Framework:** https://www.nist.gov/itl/ai-risk-management-framework
+6. **RFC 8693 — OAuth 2.0 Token Exchange:** https://datatracker.ietf.org/doc/html/rfc8693
+7. **LangGraph — Memory Concepts:** https://docs.langchain.com/oss/python/concepts/memory
+8. **Microsoft Learn — Agentic Retrieval:** https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview
+9. **Stanford HAI — AI Index Report 2026 (Economy):** https://hai.stanford.edu/ai-index/2026-ai-index-report/economy
+10. **Gartner — 2026 Hype Cycle for Agentic AI:** https://www.gartner.com/en/articles/hype-cycle-for-agentic-ai
+11. **Gartner — Over 40% of Agentic AI Projects Will Be Canceled by End of 2027 (2025):** https://www.gartner.com/en/newsroom/press-releases/2025-06-25-gartner-predicts-over-40-percent-of-agentic-ai-projects-will-be-canceled-by-end-of-2027
+12. **Bank of England / FCA — AI in UK Financial Services (2024):** https://www.bankofengland.co.uk/report/2024/artificial-intelligence-in-uk-financial-services-2024
+13. **Microsoft Customer Story — InEight Incident Investigation (2026):** https://www.microsoft.com/en/customers/story/27531-ineight-technology-azure
+14. **Meta Engineering — AI for Efficient Incident Response (2024):** https://engineering.fb.com/2024/06/24/data-infrastructure/leveraging-ai-for-efficient-incident-response/

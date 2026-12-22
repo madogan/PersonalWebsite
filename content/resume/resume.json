@@ -56,10 +56,11 @@
       "endDate": "Present",
       "description": [
         "Multi-Subsidiary Enterprise Infrastructure: Core member of the Systems Engineering team operating mission-critical infrastructure across nearly 3,000 servers powering Aktif Bank's fintech ecosystem—including N Kolay, PAVO, Passo, UPT, E-Kent, Pay N Kolay, and Sigortayeri.",
-        "Multi-Agent SRE & Automated RCA (Passo): Architected and deployed an SRE Agent for Passo integrated across Cloudflare, Azure, Redis Cluster, PostgreSQL, Windows VMs/IIS, Elasticsearch, and Zabbix—reducing incident detection and root-cause isolation time from hours to ~15 minutes.",
-        "Deep-System Incident Response & Bottleneck Forensics: Led production incident response and performance bottleneck isolation across high-traffic banking and ticketing workloads using AppDynamics and memory/thread dump analysis.",
-        "Reliability Platforms & AI Tooling Engineering: Engineering custom backend services, protocol adapters, and internal automation platforms (Python / TypeScript) that integrate enterprise infrastructure and observability stacks with AI agents under strict operational boundaries.",
-        "Governable & Auditable AI Architecture: Establishing security, auditability, and governance controls for enterprise IT agents to ensure safe, traceable, and policy-compliant execution in regulated environments."
+        "Multi-Agent SRE & Automated RCA (Passo): Architected and deployed an SRE Agent for Passo integrated across Cloudflare, Azure, Redis Cluster, PostgreSQL, Windows VMs/IIS, Elasticsearch, and Zabbix—reducing incident detection and root-cause isolation time from hours to ~15 minutes and producing automated daily multi-layer health reports.",
+        "Deep .NET / IIS & Redis Production RCA: Traced ~945K Redis timeout/connection errors to KEYS-based Lua commands saturating single-threaded Redis (~82% of thread CPU) plus SemaphoreSlim(2) contention; analyzed 14.2 GB w3wp memory dumps (~12.5 GB managed GC heap) and thread dumps (~730 queued requests, ~1,990 threads).",
+        "Multi-Layer Incident Triage & Edge-vs-Origin Isolation: Ran 8–10 layer independent production triage (Azure, Kubernetes, Prometheus, Elasticsearch, Zabbix, Redis, Cloudflare, VMware) to rule out infrastructure false positives; proved via Cloudflare analytics that 100% of incident-window HTTP 429s were origin-side, not edge blocking.",
+        "Evidence-Based Alert Automation & Identity Hardening: Correlated Windows service-stop alerts with OS restart windows via Event Log analysis and designed evidence-based RCA automation to eliminate recurring false positives; designed a phased gMSA migration for IIS AppPool and CI/CD agent service accounts and remediated configuration security audit findings.",
+        "Enterprise Agentic AI Governance Architecture: Designed a vendor-neutral governance and security architecture for enterprise AI agents: T0–T3 risk tiers, human/agent/service identity intersection, central ITSM approval binding, federated MCP governance, and an OWASP Agentic 2026 threat model."
       ]
     },
     {

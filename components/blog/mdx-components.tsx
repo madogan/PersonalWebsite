@@ -1,4 +1,30 @@
+import { isValidElement, type ReactNode } from 'react'
+import { MermaidDiagram } from '@/components/blog/mermaid-diagram'
 import { cn } from '@/lib/utils'
+
+function getMermaidChartFromPre(children: ReactNode): string | null {
+  if (!isValidElement(children)) {
+    return null
+  }
+
+  const codeProps = children.props as { className?: string; children?: ReactNode }
+  const codeClass = typeof codeProps.className === 'string' ? codeProps.className : ''
+  if (!codeClass.includes('language-mermaid') && !codeClass.includes('mermaid')) {
+    return null
+  }
+
+  const inner = codeProps.children
+  if (typeof inner === 'string') {
+    return inner
+  }
+  if (Array.isArray(inner)) {
+    return inner.map((part) => (typeof part === 'string' ? part : String(part))).join('')
+  }
+  if (inner != null) {
+    return String(inner)
+  }
+  return null
+}
 
 type MdxProps = {
   className?: string
@@ -65,6 +91,7 @@ export function useMDXComponents(components: MdxComponentsMap): MdxComponentsMap
           'text-accent-cyan underline decoration-accent-cyan underline-offset-4 hover:text-accent-cyan/80',
           'transition-colors duration-200',
           'font-medium',
+          'break-words [overflow-wrap:anywhere]',
           className
         )}
         {...props}
@@ -113,15 +140,51 @@ export function useMDXComponents(components: MdxComponentsMap): MdxComponentsMap
         {...props}
       />
     ),
-    pre: ({ className, ...props }) => (
-      <pre
-        className={cn(
-          'mb-4 overflow-x-auto rounded-lg bg-foreground/5 p-4',
-          'border border-notebook-divider font-mono',
-          className
-        )}
+    pre: ({ className, children, ...props }) => {
+      const mermaidChart = getMermaidChartFromPre(children)
+      if (mermaidChart !== null) {
+        return <MermaidDiagram chart={mermaidChart} />
+      }
+
+      return (
+        <pre
+          className={cn(
+            'mb-4 overflow-x-auto rounded-lg bg-foreground/5 p-4',
+            'border border-notebook-divider font-mono',
+            className
+          )}
+          {...props}
+        >
+          {children}
+        </pre>
+      )
+    },
+    table: ({ className, ...props }) => (
+      <div className="mb-6 overflow-x-auto">
+        <table
+          className={cn(
+            'w-full min-w-[20rem] border-collapse text-left text-sm text-foreground/90',
+            className
+          )}
+          {...props}
+        />
+      </div>
+    ),
+    thead: ({ className, ...props }) => (
+      <thead className={cn('border-b border-notebook-divider bg-foreground/5', className)} {...props} />
+    ),
+    tbody: ({ className, ...props }) => <tbody className={cn(className)} {...props} />,
+    tr: ({ className, ...props }) => (
+      <tr className={cn('border-b border-notebook-divider/60', className)} {...props} />
+    ),
+    th: ({ className, ...props }) => (
+      <th
+        className={cn('px-3 py-2 align-top font-semibold text-foreground', className)}
         {...props}
       />
+    ),
+    td: ({ className, ...props }) => (
+      <td className={cn('px-3 py-2 align-top leading-relaxed', className)} {...props} />
     ),
     hr: ({ className, ...props }) => (
       <hr className={cn('pencil-divider my-8', className)} {...props} />
