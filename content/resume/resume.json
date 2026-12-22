@@ -17,7 +17,7 @@
     "Versatile Infrastructure Management: Proven ability to maintain reliability across diverse environments, from secure air-gapped on-premise systems in high-compliance sectors (Defense/Gov) to high-scale Azure Cloud environments.",
     "Cloud-Native Observability & Troubleshooting: Extensive experience in Kubernetes-based monitoring and complex troubleshooting. I focus on making the \"black box\" of container orchestration transparent through deep instrumentation and metric-driven incident response.",
     "Proactive SRE Governance: Expert in the practical application of SLIs/SLOs and Error Budgets. I translate technical metrics into business reliability goals, ensuring that systems remain stable while development teams maintain a high velocity of innovation.",
-    "Technical Leadership & Strategic Direction: Proven ability to lead cross-functional engineering teams and drive high-level technical strategy. My experience ranges from co-founding a technology startup, where I architected core products and managed technical roadmaps, to my current role at Destel Bilişim, where I lead and mentor client monitoring and observability teams. I bridge the gap between executive business goals and deep-system execution, fostering a culture of reliability while guiding organizations through complex digital and AI transformations."
+    "Technical Leadership & Strategic Direction: Proven ability to lead cross-functional engineering teams and drive high-level technical strategy. My experience ranges from co-founding a technology startup, where I architected core products and managed technical roadmaps, to enterprise roles at Aktif Tech Teknoloji and Destel Bilişim, spanning systems infrastructure, observability leadership, and AI-driven IT transformation. I bridge the gap between executive business goals and deep-system execution, fostering a culture of reliability while guiding organizations through complex digital and AI transformations."
   ],
   "workWithMe": [],
   "coreSkills": {
@@ -49,11 +49,25 @@
   },
   "experience": [
     {
+      "company": "Aktif Tech Teknoloji A.Ş.",
+      "position": "System Resilience and Application Performance",
+      "location": "Remote & Ankara",
+      "startDate": "Apr 2026",
+      "endDate": "Present",
+      "description": [
+        "Multi-Subsidiary Enterprise Infrastructure: Core member of the Systems Engineering team operating mission-critical infrastructure across nearly 3,000 servers powering Aktif Bank's fintech ecosystem—including N Kolay, PAVO, Passo, UPT, E-Kent, Pay N Kolay, and Sigortayeri.",
+        "Agentic AIOps & IT Transformation: Spearheading the AI transformation of enterprise IT systems management, evolving operations toward agent-driven AIOps workflows and safe production automation.",
+        "Multi-Agent SRE & Automated RCA: Architecting multi-agent SRE systems for automated incident triage, troubleshooting, and root cause analysis (RCA) across distributed banking and payment workloads.",
+        "Enterprise MCP Engineering: Designing and building Model Context Protocol (MCP) servers and integrations connecting enterprise infrastructure tooling to AI agents with clear operational boundaries.",
+        "Governable & Auditable AI Architecture: Establishing security, auditability, and governance controls for enterprise IT agents to ensure safe, traceable, and policy-compliant execution in regulated environments."
+      ]
+    },
+    {
       "company": "Destel Bilişim",
       "position": "Senior Site Reliability Engineer",
       "location": "Remote & Ankara",
       "startDate": "Jan 2022",
-      "endDate": "Present",
+      "endDate": "Apr 2026",
       "description": [
         "Agentic Observability & AI-SRE R&D: Spearheading the development of stateful, multi-agent diagnostic workflows using LangGraph to automate Root Cause Analysis (RCA). Architecting observability pipelines using LangSmith, focusing on multi-step trace analysis, latency attribution, and semantic telemetry analysis across high-cardinality data and Vector Databases.",
         "High-Scale Cloud & Retail Transformation: Directed the design and implementation of end-to-end observability solutions for enterprise clients using Azure Monitor, Log Analytics, and NewRelic. It was a migration task from Azure to New Relic for centralized observability across hundreds of stores. Managed complex architectures across cloud and retail in-store systems, ensuring secure cloud-on-prem integration and high availability.",

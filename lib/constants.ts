@@ -1,6 +1,6 @@
 import { getSiteConfig } from '@/lib/site'
 
-export const VERSION = '0.18.4'
+export const VERSION = '0.18.5'
 
 /** Terminal-style navbar brand prompt (shown site-wide). */
 export const NAV_SHELL_PROMPT = 'muhammedalidogan:~$'
