@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.5] - 2026-12-22
+
+### Changed
+
+- Resume experience: add Aktif Tech Teknoloji A.Ş. (System Resilience and Application Performance, Apr 2026–Present); end Destel Bilişim Senior SRE at Apr 2026.
+- Home fractal Özgeçmiş motif lines updated for the new role order.
+
 ## [0.18.4] - 2026-12-22
 
 ### Fixed

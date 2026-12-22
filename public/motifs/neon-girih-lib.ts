@@ -264,7 +264,7 @@ export const LEVELS: Level[] = [
   { name: "Ana sayfa", slug: "/", title: "MUHAMMED ALİ DOĞAN", lines: ["Senior Site Reliability Engineer", "reliability · observability · performance"] },
   { name: "Hakkımda", slug: "/hakkimda", title: "Hakkımda", lines: ["8 yıl: ML/NLP geliştirmeden", "DevOps girişimlerine ve kurumsal SRE'ye.", "Odak: AI/ML ortamlarında otomatik RCA."] },
   { name: "Blog", slug: "/blog", title: "Blog", lines: ["Observing the Stochastic: LGTM for AI", "Yapay Zeka Ajanlarını Yönetmek", "The AWS AI Stack: Five-Nines"] },
-  { name: "Özgeçmiş", slug: "/ozgecmis", title: "Özgeçmiş", lines: ["Destel Bilişim · Senior SRE · 2022–", "EHSIM · SRE · 2021", "Logarity · DevOps, kurucu ortak · 2020"] },
+  { name: "Özgeçmiş", slug: "/ozgecmis", title: "Özgeçmiş", lines: ["Aktif Tech · SRE & perf · 2026–", "Destel Bilişim · Senior SRE · 2022–26", "EHSIM · SRE · 2021"] },
   { name: "İletişim", slug: "/iletisim", title: "İletişim", lines: ["linkedin.com/in/madogan", "github.com/madogan", "Ankara, Türkiye"] },
 ];
 export interface Post { title: string; date: string; desc: string }

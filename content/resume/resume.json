@@ -17,7 +17,7 @@
     "Versatile Infrastructure Management: Proven ability to maintain reliability across diverse environments, from secure air-gapped on-premise systems in high-compliance sectors (Defense/Gov) to high-scale Azure Cloud environments.",
     "Cloud-Native Observability & Troubleshooting: Extensive experience in Kubernetes-based monitoring and complex troubleshooting. I focus on making the \"black box\" of container orchestration transparent through deep instrumentation and metric-driven incident response.",
     "Proactive SRE Governance: Expert in the practical application of SLIs/SLOs and Error Budgets. I translate technical metrics into business reliability goals, ensuring that systems remain stable while development teams maintain a high velocity of innovation.",
-    "Technical Leadership & Strategic Direction: Proven ability to lead cross-functional engineering teams and drive high-level technical strategy. My experience ranges from co-founding a technology startup, where I architected core products and managed technical roadmaps, to my current role at Destel Bilişim, where I lead and mentor client monitoring and observability teams. I bridge the gap between executive business goals and deep-system execution, fostering a culture of reliability while guiding organizations through complex digital and AI transformations."
+    "Technical Leadership & Strategic Direction: Proven ability to lead cross-functional engineering teams and drive high-level technical strategy. My experience ranges from co-founding a technology startup, where I architected core products and managed technical roadmaps, to enterprise roles at Aktif Tech Teknoloji and Destel Bilişim, spanning systems infrastructure, observability leadership, and AI-driven IT transformation. I bridge the gap between executive business goals and deep-system execution, fostering a culture of reliability while guiding organizations through complex digital and AI transformations."
   ],
   "workWithMe": [],
   "coreSkills": {
@@ -49,11 +49,26 @@
   },
   "experience": [
     {
+      "company": "Aktif Tech Teknoloji A.Ş.",
+      "position": "System Resilience and Application Performance",
+      "location": "Remote & Ankara",
+      "startDate": "Apr 2026",
+      "endDate": "Present",
+      "description": [
+        "Enterprise Systems Infrastructure: Member of the Systems team managing infrastructure for all Aktif Bank subsidiaries, covering nearly 3,000 servers.",
+        "AI Transformation Leadership: Leading the AI transformation for IT systems management over the past six months.",
+        "MCP for Enterprise Infrastructure: Developing Model Context Protocol (MCP) integrations and servers for enterprise infrastructure products.",
+        "Multi-Agent SRE Architecture: Designing and building multi-agent AI architectures for Root Cause Analysis (RCA) and troubleshooting under an SRE Agent concept.",
+        "Governable Enterprise AI Frameworks: Architecting and implementing secure, auditable, and governable AI agent frameworks for enterprise IT.",
+        "Agent-Based AIOps: Delivering secure agent-based automation and AIOps workflows."
+      ]
+    },
+    {
       "company": "Destel Bilişim",
       "position": "Senior Site Reliability Engineer",
       "location": "Remote & Ankara",
       "startDate": "Jan 2022",
-      "endDate": "Present",
+      "endDate": "Apr 2026",
       "description": [
         "Agentic Observability & AI-SRE R&D: Spearheading the development of stateful, multi-agent diagnostic workflows using LangGraph to automate Root Cause Analysis (RCA). Architecting observability pipelines using LangSmith, focusing on multi-step trace analysis, latency attribution, and semantic telemetry analysis across high-cardinality data and Vector Databases.",
         "High-Scale Cloud & Retail Transformation: Directed the design and implementation of end-to-end observability solutions for enterprise clients using Azure Monitor, Log Analytics, and NewRelic. It was a migration task from Azure to New Relic for centralized observability across hundreds of stores. Managed complex architectures across cloud and retail in-store systems, ensuring secure cloud-on-prem integration and high availability.",
