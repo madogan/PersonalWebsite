@@ -20,6 +20,26 @@ function segmentPath(x1: number, y1: number, x2: number, y2: number): string {
   return `M${x1} ${y1}L${x2} ${y2}`
 }
 
+function collectSquareCrossings(
+  cx: number,
+  cy: number,
+  R: number,
+  rotA: number,
+  rotB: number
+): Point[] {
+  const edgesA = squareEdges(cx, cy, R, rotA, 0)
+  const edgesB = squareEdges(cx, cy, R, rotB, 1)
+  const out: Point[] = []
+  for (const ea of edgesA) {
+    for (const eb of edgesB) {
+      const hit = segIntersect(ea.a, ea.b, eb.a, eb.b)
+      if (!hit) continue
+      out.push(lerp(ea.a, ea.b, hit.t))
+    }
+  }
+  return out
+}
+
 function squareEdges(cx: number, cy: number, R: number, rot: number, sq: 0 | 1): Edge[] {
   const corners = regPts(cx, cy, R, 4, rot)
   const edges: Edge[] = []
@@ -172,6 +192,20 @@ function shortenAtInner(
   return { a, b }
 }
 
+function octagonPath(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  R: number,
+  rot: number
+): void {
+  const oct = regPts(cx, cy, R * SELJUK_OCTAGON_RATIO, 8, rot + Math.PI / 8)
+  ctx.beginPath()
+  ctx.moveTo(oct[0][0], oct[0][1])
+  for (let i = 1; i < oct.length; i++) ctx.lineTo(oct[i][0], oct[i][1])
+  ctx.closePath()
+}
+
 export function strokeSeljukOctagon(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -183,12 +217,47 @@ export function strokeSeljukOctagon(
   alpha: number
 ): void {
   if (R < 6 || alpha <= 0.003) return
-  const oct = regPts(cx, cy, R * SELJUK_OCTAGON_RATIO, 8, rot + Math.PI / 8)
-  ctx.beginPath()
-  ctx.moveTo(oct[0][0], oct[0][1])
-  for (let i = 1; i < oct.length; i++) ctx.lineTo(oct[i][0], oct[i][1])
-  ctx.closePath()
+  octagonPath(ctx, cx, cy, R, rot)
   neonGlowStroke(ctx, color, width, alpha)
+}
+
+/** Large hero stars: carve octagon from straps, then draw a high-contrast ring on top. */
+export function strokeSeljukOctagonProminent(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  R: number,
+  rot: number,
+  strapColor: string,
+  accentColor: string,
+  bgColor: string,
+  alpha: number
+): void {
+  if (R < 14 || alpha <= 0.003) return
+  const lineW = Math.max(1.35, Math.min(3.2, R * 0.014))
+  const carveW = lineW + Math.max(3, R * 0.028)
+
+  octagonPath(ctx, cx, cy, R, rot)
+  ctx.save()
+  ctx.strokeStyle = bgColor
+  ctx.globalAlpha = 1
+  ctx.lineWidth = carveW
+  ctx.lineJoin = 'round'
+  ctx.stroke()
+  ctx.restore()
+
+  octagonPath(ctx, cx, cy, R, rot)
+  ctx.save()
+  ctx.strokeStyle = bgColor
+  ctx.globalAlpha = Math.min(1, alpha * 0.95)
+  ctx.lineWidth = lineW + 2.5
+  ctx.stroke()
+  ctx.restore()
+
+  octagonPath(ctx, cx, cy, R, rot)
+  neonGlowStroke(ctx, accentColor, lineW, Math.min(1, alpha))
+  octagonPath(ctx, cx, cy, R, rot)
+  neonGlowStroke(ctx, strapColor, lineW * 0.65, Math.min(1, alpha * 0.85))
 }
 
 /**
@@ -219,8 +288,10 @@ export function strokeSeljukStar(
     ...splitSquareWeave(cx, cy, R, rotA, 0, rotB),
     ...splitSquareWeave(cx, cy, R, rotB, 1, rotA),
   ]
-  const gap = Math.max(width * 2.8, R * 0.022)
+  const gap = Math.max(width * 3.8, R * 0.038)
   const bg = opts?.bgColor
+  const crossings = collectSquareCrossings(cx, cy, R, rotA, rotB)
+  const notchR = Math.max(gap * 1.35, width * 2.8, R * 0.034)
 
   const drawLayer = (layer: 0 | 1): void => {
     for (const s of parts) {
@@ -234,28 +305,47 @@ export function strokeSeljukStar(
     }
   }
 
+  const punchUnderBandNotches = (): void => {
+    if (!crossings.length) return
+    ctx.save()
+    ctx.globalCompositeOperation = 'destination-out'
+    ctx.fillStyle = 'rgba(0,0,0,1)'
+    for (const p of crossings) {
+      ctx.beginPath()
+      ctx.arc(p[0], p[1], notchR, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+
   const maskCrossingsWithBg = (): void => {
     if (!bg) return
-    const coverW = Math.max(width * 3.4, gap * 1.2)
+    const coverW = Math.max(width * 4.2, gap * 1.45, R * 0.024)
     for (const s of parts) {
       if (s.layer !== 1) continue
-      if (dist(cx, cy, s.p1) > R * 0.92 && dist(cx, cy, s.p2) > R * 0.92) {
-        const mid = lerp(s.p1, s.p2, 0.5)
-        if (dist(cx, cy, mid) > R * SELJUK_OCTAGON_RATIO * 1.05) continue
-        ctx.beginPath()
-        ctx.moveTo(s.p1[0], s.p1[1])
-        ctx.lineTo(s.p2[0], s.p2[1])
-        ctx.strokeStyle = bg
-        ctx.globalAlpha = Math.min(1, alpha * 1.1)
-        ctx.lineWidth = coverW
-        ctx.lineCap = 'round'
-        ctx.stroke()
-        ctx.globalAlpha = 1
-      }
+      const mid = lerp(s.p1, s.p2, 0.5)
+      if (dist(cx, cy, mid) < R * SELJUK_OCTAGON_RATIO * 1.12) continue
+      ctx.beginPath()
+      ctx.moveTo(s.p1[0], s.p1[1])
+      ctx.lineTo(s.p2[0], s.p2[1])
+      ctx.strokeStyle = bg
+      ctx.globalAlpha = 1
+      ctx.lineWidth = coverW
+      ctx.lineCap = 'round'
+      ctx.stroke()
+      ctx.globalAlpha = 1
+    }
+    for (const p of crossings) {
+      ctx.beginPath()
+      ctx.arc(p[0], p[1], notchR * 0.92, 0, Math.PI * 2)
+      ctx.fillStyle = bg
+      ctx.globalAlpha = 1
+      ctx.fill()
     }
   }
 
   drawLayer(0)
+  punchUnderBandNotches()
   maskCrossingsWithBg()
   drawLayer(1)
 

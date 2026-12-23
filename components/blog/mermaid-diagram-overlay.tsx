@@ -22,6 +22,9 @@ import { cn } from '@/lib/utils'
 
 const MIN_SCALE = 0.04
 const MAX_SCALE = 4
+/** Expanded Mermaid theme font (see render-mermaid expanded mode). */
+const MERMAID_EXPANDED_FONT_PX = 16
+const MIN_LABEL_PX = 10
 
 type MermaidDiagramOverlayProps = {
   chart: string
@@ -50,7 +53,8 @@ export function MermaidDiagramOverlay({
     null
   )
   const pinchRef = useRef<{ dist: number; scale: number } | null>(null)
-  const baseFitRef = useRef(1)
+  const initialFitRef = useRef(1)
+  const fitAllRef = useRef(1)
   const [svgRenderedSize, setSvgRenderedSize] = useState<{
     width: number
     height: number
@@ -64,22 +68,23 @@ export function MermaidDiagramOverlay({
   const clampScale = (s: number): number =>
     Math.min(MAX_SCALE, Math.max(MIN_SCALE, s))
 
-  const resetView = useCallback((): void => {
-    setScale(baseFitRef.current)
+  const resetToFitAll = useCallback((): void => {
+    setScale(fitAllRef.current)
     setTranslate({ x: 0, y: 0 })
   }, [])
 
-  const computeFitScale = useCallback(
-    (renderWidth: number, renderHeight: number): number => {
+  const computeOverlayScales = useCallback(
+    (renderWidth: number, renderHeight: number): { initial: number; fitAll: number } => {
       const vp = viewportRef.current
-      if (!vp) return 1
+      if (!vp) return { initial: 1, fitAll: 1 }
       const rect = vp.getBoundingClientRect()
       const pad = 24
-      const fit = Math.min(
-        (rect.width - pad) / Math.max(renderWidth, 1),
-        (rect.height - pad) / Math.max(renderHeight, 1)
-      )
-      return clampScale(fit)
+      const fitWidth = (rect.width - pad) / Math.max(renderWidth, 1)
+      const fitHeight = (rect.height - pad) / Math.max(renderHeight, 1)
+      const fitAll = clampScale(Math.min(fitWidth, fitHeight))
+      const minReadable = MIN_LABEL_PX / MERMAID_EXPANDED_FONT_PX
+      const initial = clampScale(Math.max(fitWidth, minReadable))
+      return { initial, fitAll }
     },
     []
   )
@@ -135,9 +140,13 @@ export function MermaidDiagramOverlay({
           svgHostRef.current.dataset.renderHeight = String(metrics.renderHeight)
           requestAnimationFrame(() => {
             if (cancelled) return
-            const fit = computeFitScale(metrics.renderWidth, metrics.renderHeight)
-            baseFitRef.current = fit
-            setScale(fit)
+            const { initial, fitAll } = computeOverlayScales(
+              metrics.renderWidth,
+              metrics.renderHeight
+            )
+            initialFitRef.current = initial
+            fitAllRef.current = fitAll
+            setScale(initial)
             setTranslate({ x: 0, y: 0 })
           })
         }
@@ -151,7 +160,7 @@ export function MermaidDiagramOverlay({
     return () => {
       cancelled = true
     }
-  }, [chart, id, open, resolvedTheme, computeFitScale])
+  }, [chart, id, open, resolvedTheme, computeOverlayScales])
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0) return
@@ -290,9 +299,9 @@ export function MermaidDiagramOverlay({
               <button
                 type="button"
                 className="rounded-sm border border-grid px-2 py-2 font-mono text-[11px] text-muted hover:border-neon/50 hover:text-neon focus:outline-none focus-visible:ring-2 focus-visible:ring-neon"
-                onClick={resetView}
+                onClick={resetToFitAll}
               >
-                Reset
+                Fit all
               </button>
             </div>
             <button
@@ -326,10 +335,10 @@ export function MermaidDiagramOverlay({
           ) : (
             <div className="absolute inset-0 overflow-hidden">
               <div
-                className="absolute left-1/2 top-1/2 will-change-transform"
+                className="absolute left-1/2 top-4 will-change-transform md:top-6"
                 style={{
-                  transform: `translate(calc(-50% + ${translate.x}px), calc(-50% + ${translate.y}px)) scale(${scale})`,
-                  transformOrigin: 'center center',
+                  transform: `translate(calc(-50% + ${translate.x}px), ${translate.y}px) scale(${scale})`,
+                  transformOrigin: 'top center',
                 }}
               >
                 <div
