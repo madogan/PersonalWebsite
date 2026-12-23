@@ -136,7 +136,7 @@ export function mountScrollZoomEngine(opts: MountOptions): ScrollZoomController 
           const { x, y } = seljukOuterVertex(cx, cy, rs, rot, k)
           const satR = rs * 0.08
           const satW = Math.max(0.85, Math.min(1.75, satR * 0.14))
-          paintSeljukStar(ctx, x, y, satR, an, palette.gold, satW, a * 0.65, palette, palette.neon)
+          paintSeljukStar(ctx, x, y, satR, an, palette.gold, satW, a * 0.65, palette)
         }
       }
     }
