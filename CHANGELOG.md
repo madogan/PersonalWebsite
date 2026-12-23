@@ -15,6 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Blog Mermaid diagrams scale to the article column width (no horizontal scroll on narrow viewports); applies to all posts using Mermaid blocks.
 
+## [0.18.12] - 2026-12-23
+
+### Added
+
+- Blog Mermaid diagrams: **tap/click to enlarge** opens a fullscreen overlay with pan and pinch/scroll zoom, focus trap, body scroll lock, and accessible expand/close controls (inline column fit unchanged).
+
+### Fixed
+
+- Home fractal background and related motifs now draw an authentic **Selçuklu yıldızı** (two overlapping squares with interlaced edges and a visible central octagon) instead of a `{8/3}` octagram outline; updated scroll canvas, cursor growth, blog expand overlay, hero star tile pattern, neon rosette, and sub-star badges.
+
 ## [0.18.10] - 2026-12-22
 
 ### Fixed

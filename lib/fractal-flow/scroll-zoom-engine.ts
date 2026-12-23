@@ -4,12 +4,12 @@ import {
   FRACTAL_HOME_LEVEL_COUNT,
 } from '@/lib/fractal-flow/constants'
 import {
-  starPath,
   neonGlowStroke,
   fitCanvas,
   createCanvasLoop,
   clamp01,
 } from '@/lib/fractal-flow/canvas-math'
+import { strokeSeljukStar, seljukOuterVertex } from '@/lib/fractal-flow/seljuk-star'
 
 export type ScrollZoomPalette = {
   bg: string
@@ -123,8 +123,8 @@ export function mountScrollZoomEngine(opts: MountOptions): ScrollZoomController 
         (1 - 0.85 * prevFade) *
         (reduced ? (i === Math.round(z) || i === Math.round(z) + 1 ? fade : 0) : 1)
 
-      starPath(ctx, cx, cy, rs, STAR_INNER_RATIO, rot)
-      neonGlowStroke(ctx, i % 2 === 0 ? palette.neon : palette.gold, 1.5, a)
+      const color = i % 2 === 0 ? palette.neon : palette.gold
+      strokeSeljukStar(ctx, cx, cy, rs, rot, color, 1.5, a)
       ctx.beginPath()
       ctx.arc(cx, cy, rs, 0, 2 * Math.PI)
       neonGlowStroke(ctx, palette.neon, 0.6, a * 0.22)
@@ -132,15 +132,8 @@ export function mountScrollZoomEngine(opts: MountOptions): ScrollZoomController 
       if (rs > 48) {
         for (let k = 0; k < 8; k++) {
           const an = rot + (k * Math.PI) / 4
-          starPath(
-            ctx,
-            cx + Math.cos(an) * rs,
-            cy + Math.sin(an) * rs,
-            rs * 0.08,
-            STAR_INNER_RATIO,
-            an
-          )
-          neonGlowStroke(ctx, palette.gold, 1, a * 0.65)
+          const { x, y } = seljukOuterVertex(cx, cy, rs, rot, k)
+          strokeSeljukStar(ctx, x, y, rs * 0.08, an, palette.gold, 1, a * 0.65)
         }
       }
     }
