@@ -80,14 +80,18 @@ export function mountCursorGrowth(opts: {
     const g2 = grow(b.age, 2)
     const R0 = 22
     if (g0 > 0) {
-      strokeSeljukStar(ctx, b.x, b.y, R0 * g0, -Math.PI / 2, palette.neon, 1.4, fade)
+      strokeSeljukStar(ctx, b.x, b.y, R0 * g0, -Math.PI / 2, palette.neon, 1.4, fade, {
+        bgColor: palette.bg !== 'transparent' ? palette.bg : undefined,
+      })
     }
     if (g1 > 0) {
       for (let k = 0; k < 8; k++) {
         const a = -Math.PI / 2 + (k * Math.PI) / 4
         const sx = b.x + Math.cos(a) * (R0 + 10 * g1)
         const sy = b.y + Math.sin(a) * (R0 + 10 * g1)
-        strokeSeljukStar(ctx, sx, sy, 9 * g1, a, palette.gold, 1.1, fade)
+        strokeSeljukStar(ctx, sx, sy, 9 * g1, a, palette.gold, 1.1, fade, {
+          bgColor: palette.bg !== 'transparent' ? palette.bg : undefined,
+        })
         if (g2 > 0) {
           for (const s of [-1, 0, 1]) {
             const bb = a + (s * Math.PI) / 4
@@ -113,7 +117,9 @@ export function mountCursorGrowth(opts: {
     if (ambientGrid) {
       for (let x = 48; x < w; x += 72) {
         for (let y = 48; y < h; y += 72) {
-          strokeSeljukStar(ctx, x, y, 7, 0, palette.grid, 1, 0.35)
+          strokeSeljukStar(ctx, x, y, 7, 0, palette.grid, 1, 0.35, {
+            bgColor: palette.bg !== 'transparent' ? palette.bg : undefined,
+          })
         }
       }
     }

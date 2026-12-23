@@ -64,7 +64,7 @@ export function RelatedPosts({
       <h2 className="mb-8 font-display text-2xl font-semibold md:text-3xl">
         {ui.relatedPosts}
       </h2>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         {relatedPosts.map((post, index) => {
           const strings = getBlogUi(post.locale)
           return (
@@ -81,7 +81,7 @@ export function RelatedPosts({
             >
               <div className="space-y-3">
                 <TagList tags={post.tags.slice(0, 2)} />
-                <h3 className="font-display text-lg font-semibold text-foreground transition-colors duration-200 group-hover:text-accent">
+                <h3 className="font-display text-xl font-semibold leading-snug text-foreground transition-colors duration-200 group-hover:text-accent">
                   {post.title}
                 </h3>
                 <p className="line-clamp-2 text-base text-foreground/70">

@@ -5,7 +5,10 @@ import {
   clamp01,
   easeInOutCubic,
 } from '@/lib/fractal-flow/canvas-math'
-import { strokeSeljukStar, seljukOuterVertex } from '@/lib/fractal-flow/seljuk-star'
+import {
+  strokeSeljukStar,
+  seljukOuterVertex,
+} from '@/lib/fractal-flow/seljuk-star'
 import type { GrowthPalette } from '@/lib/fractal-flow/cursor-growth'
 
 export type ExpandOrigin = {
@@ -64,13 +67,17 @@ export function mountExpandOverlay(opts: {
     const R = origin.baseR + (targetR - origin.baseR) * e
     const rot = (e * Math.PI) / 4
 
-    strokeSeljukStar(ctx, cx, cy, R, rot, palette.neon, 2 + e, 1 - e * 0.25)
+    strokeSeljukStar(ctx, cx, cy, R, rot, palette.neon, 2 + e, 1 - e * 0.25, {
+      bgColor: palette.bg,
+    })
 
     const sub = clamp01((e - 0.15) / 0.32)
     for (let k = 0; k < 8; k++) {
       const a = rot + (k * Math.PI) / 4
       const { x: px, y: py } = seljukOuterVertex(cx, cy, R * 0.92, rot, k)
-      strokeSeljukStar(ctx, px, py, R * 0.2 * sub, a, palette.gold, 1.2, sub)
+      strokeSeljukStar(ctx, px, py, R * 0.2 * sub, a, palette.gold, 1.2, sub, {
+        bgColor: palette.bg,
+      })
     }
     if (sub > 0.45) {
       for (let k = 0; k < 8; k++) {
@@ -87,7 +94,8 @@ export function mountExpandOverlay(opts: {
             b,
             palette.neon,
             0.85,
-            leaf
+            leaf,
+            { bgColor: palette.bg }
           )
         }
       }

@@ -80,7 +80,7 @@ export function expandedSvgPixelSize(natural: {
   width: number
   height: number
 }): { renderWidth: number; renderHeight: number } {
-  const minReadableWidth = 920
+  const minReadableWidth = 1180
   const scale = Math.max(1, minReadableWidth / Math.max(natural.width, 1))
   return {
     renderWidth: natural.width * scale,

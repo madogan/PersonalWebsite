@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type WheelEvent as ReactWheelEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useTheme } from 'next-themes'
@@ -19,7 +20,7 @@ import {
 } from '@/lib/mermaid/render-mermaid'
 import { cn } from '@/lib/utils'
 
-const MIN_SCALE = 0.35
+const MIN_SCALE = 0.04
 const MAX_SCALE = 4
 
 type MermaidDiagramOverlayProps = {
@@ -38,7 +39,6 @@ export function MermaidDiagramOverlay({
   const id = useId().replace(/:/g, '')
   const dialogRef = useRef<HTMLDivElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
-  const contentRef = useRef<HTMLDivElement>(null)
   const svgHostRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const { resolvedTheme } = useTheme()
@@ -74,12 +74,12 @@ export function MermaidDiagramOverlay({
       const vp = viewportRef.current
       if (!vp) return 1
       const rect = vp.getBoundingClientRect()
-      const pad = 48
+      const pad = 24
       const fit = Math.min(
         (rect.width - pad) / Math.max(renderWidth, 1),
         (rect.height - pad) / Math.max(renderHeight, 1)
       )
-      return Math.min(1, Math.max(0.2, fit))
+      return clampScale(fit)
     },
     []
   )
@@ -133,10 +133,13 @@ export function MermaidDiagramOverlay({
           })
           svgHostRef.current.dataset.renderWidth = String(metrics.renderWidth)
           svgHostRef.current.dataset.renderHeight = String(metrics.renderHeight)
-          const fit = computeFitScale(metrics.renderWidth, metrics.renderHeight)
-          baseFitRef.current = fit
-          setScale(fit)
-          setTranslate({ x: 0, y: 0 })
+          requestAnimationFrame(() => {
+            if (cancelled) return
+            const fit = computeFitScale(metrics.renderWidth, metrics.renderHeight)
+            baseFitRef.current = fit
+            setScale(fit)
+            setTranslate({ x: 0, y: 0 })
+          })
         }
       } catch (e) {
         if (!cancelled) {
@@ -182,7 +185,7 @@ export function MermaidDiagramOverlay({
     }
   }
 
-  const onWheel = (e: React.WheelEvent<HTMLDivElement>): void => {
+  const onWheel = (e: ReactWheelEvent<HTMLDivElement>): void => {
     e.preventDefault()
     const delta = e.deltaY > 0 ? -0.08 : 0.08
     setScale((s) => clampScale(s + delta))
@@ -321,18 +324,19 @@ export function MermaidDiagramOverlay({
               Diagram could not be rendered.
             </p>
           ) : (
-            <div
-              ref={contentRef}
-              className="flex h-full w-full items-center justify-center p-6"
-              style={{
-                transform: `translate(${translate.x}px, ${translate.y}px) scale(${scale})`,
-                transformOrigin: 'center center',
-              }}
-            >
+            <div className="absolute inset-0 overflow-hidden">
               <div
-                ref={svgHostRef}
-                className="min-w-0 text-foreground [&_svg]:text-foreground"
-              />
+                className="absolute left-1/2 top-1/2 will-change-transform"
+                style={{
+                  transform: `translate(calc(-50% + ${translate.x}px), calc(-50% + ${translate.y}px)) scale(${scale})`,
+                  transformOrigin: 'center center',
+                }}
+              >
+                <div
+                  ref={svgHostRef}
+                  className="inline-block text-foreground [&_svg]:block [&_svg]:text-foreground"
+                />
+              </div>
             </div>
           )}
         </div>

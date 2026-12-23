@@ -1,6 +1,10 @@
 import { ROT_PER_LEVEL, STAR_INNER_RATIO } from '@/lib/fractal-flow/constants'
 import { neonGlowStroke, fitCanvas } from '@/lib/fractal-flow/canvas-math'
-import { strokeSeljukStar, seljukOuterVertex } from '@/lib/fractal-flow/seljuk-star'
+import {
+  strokeSeljukStar,
+  strokeSeljukOctagon,
+  seljukOuterVertex,
+} from '@/lib/fractal-flow/seljuk-star'
 import type { ScrollZoomPalette } from '@/lib/fractal-flow/scroll-zoom-engine'
 
 export function drawStarField(
@@ -25,15 +29,31 @@ export function drawStarField(
     const a = Math.min(1, rs / 20)
     const color = i % 2 === 0 ? palette.neon : palette.gold
 
-    strokeSeljukStar(ctx, cx, cy, rs, rot, color, 1.5, a)
     ctx.beginPath()
     ctx.arc(cx, cy, rs, 0, 2 * Math.PI)
     neonGlowStroke(ctx, palette.neon, 0.6, a * 0.22)
 
+    strokeSeljukStar(ctx, cx, cy, rs, rot, color, 1.5, a, {
+      bgColor: palette.bg,
+      drawOctagon: false,
+    })
+    strokeSeljukOctagon(
+      ctx,
+      cx,
+      cy,
+      rs,
+      rot,
+      color,
+      Math.max(1.15, 1.5 * 0.85),
+      Math.min(1, a * (rs >= 36 ? 0.95 : 0.8))
+    )
+
     if (rs > 48) {
       for (let k = 0; k < 8; k++) {
         const { x, y } = seljukOuterVertex(cx, cy, rs, rot, k)
-        strokeSeljukStar(ctx, x, y, rs * 0.08, rot + (k * Math.PI) / 4, palette.gold, 1, a * 0.65)
+        strokeSeljukStar(ctx, x, y, rs * 0.08, rot + (k * Math.PI) / 4, palette.gold, 1, a * 0.65, {
+          bgColor: palette.bg,
+        })
       }
     }
   }
