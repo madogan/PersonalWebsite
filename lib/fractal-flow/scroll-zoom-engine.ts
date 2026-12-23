@@ -11,7 +11,7 @@ import {
 } from '@/lib/fractal-flow/canvas-math'
 import {
   strokeSeljukStar,
-  strokeSeljukOctagon,
+  strokeSeljukOctagonProminent,
   seljukOuterVertex,
 } from '@/lib/fractal-flow/seljuk-star'
 
@@ -131,20 +131,11 @@ export function mountScrollZoomEngine(opts: MountOptions): ScrollZoomController 
       ctx.beginPath()
       ctx.arc(cx, cy, rs, 0, 2 * Math.PI)
       neonGlowStroke(ctx, palette.neon, 0.6, a * 0.22)
-      strokeSeljukStar(ctx, cx, cy, rs, rot, color, 1.5, a, {
+      const strapW = Math.max(1.5, Math.min(2.4, rs * 0.012))
+      strokeSeljukStar(ctx, cx, cy, rs, rot, color, strapW, a, {
         bgColor: palette.bg,
         drawOctagon: false,
       })
-      strokeSeljukOctagon(
-        ctx,
-        cx,
-        cy,
-        rs,
-        rot,
-        color,
-        Math.max(1.15, 1.5 * 0.85),
-        Math.min(1, a * (rs >= 36 ? 0.95 : 0.8))
-      )
 
       if (rs > 48) {
         for (let k = 0; k < 8; k++) {
@@ -154,6 +145,21 @@ export function mountScrollZoomEngine(opts: MountOptions): ScrollZoomController 
             bgColor: palette.bg,
           })
         }
+      }
+
+      if (rs >= 28) {
+        const accent = i % 2 === 0 ? palette.gold : palette.neon
+        strokeSeljukOctagonProminent(
+          ctx,
+          cx,
+          cy,
+          rs,
+          rot,
+          color,
+          accent,
+          palette.bg,
+          Math.min(1, a * (rs >= 36 ? 1 : 0.9))
+        )
       }
     }
 
