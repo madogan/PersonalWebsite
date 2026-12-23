@@ -32,6 +32,8 @@ const config: Config = {
       },
       maxWidth: {
         terminal: '72rem',
+        /** ~80ch blog article column (760–860px target) */
+        'blog-prose': '52.5rem',
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',

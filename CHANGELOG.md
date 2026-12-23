@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.14] - 2026-12-23
+
+### Fixed
+
+- Mermaid overlay: center diagram with absolute 50%/50% transform; allow fit zoom down to 0.04 so full diagrams fit on 390px; larger expanded SVG base width for clearer desktop labels.
+- Scroll lock: `position: fixed` body with scroll restoration; block programmatic `scroll` while open.
+- Large Seljuk canvas stars: crossing gaps via background masks and trimmed over-straps; octagon drawn after guide ring so the center stays visible.
+- Blog article layout: centered `max-w-blog-prose` (~840px) column; wider related-post grid (two columns) and title line length.
+
 ## [0.18.13] - 2026-12-23
 
 ### Fixed

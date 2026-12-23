@@ -74,7 +74,7 @@ export function MermaidDiagram({ chart, className }: MermaidDiagramProps) {
     <>
       <div
         className={cn(
-          'relative mb-6 overflow-x-hidden rounded-lg border border-notebook-divider bg-foreground/[0.03] p-4',
+          'mermaid-diagram-root relative mb-6 overflow-x-hidden rounded-lg border border-notebook-divider bg-foreground/[0.03] p-4',
           className
         )}
       >

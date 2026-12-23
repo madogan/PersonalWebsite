@@ -156,6 +156,14 @@
     fill: rgb(var(--color-panel));
   }
 
+  .blog-article-shell {
+    @apply max-w-blog-prose;
+  }
+
+  .blog-article-shell .prose-terminal :where(pre, table, .mermaid-diagram-root) {
+    @apply max-w-full;
+  }
+
   .prose-terminal {
     @apply prose max-w-none font-sans text-base leading-[1.65] text-foreground/90 dark:prose-invert md:text-[17px];
     --tw-prose-headings: rgb(var(--color-display));

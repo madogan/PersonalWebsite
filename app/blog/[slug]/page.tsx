@@ -83,7 +83,7 @@ export default async function BlogPostPage({ params }: Props) {
         className="blog-star-tile terminal-wrap pb-12 pt-4 md:pb-20 md:pt-6"
         style={{ viewTransitionName: `post-${slug}` } as CSSProperties}
       >
-        <div className="mx-auto max-w-3xl">
+        <div className="blog-article-shell mx-auto w-full max-w-blog-prose">
           <header className="mb-8 md:mb-12">
             <TagList tags={post.tags} className="mb-4" />
 

@@ -29,7 +29,6 @@ function squareEdges(cx: number, cy: number, R: number, rot: number, sq: 0 | 1):
   return edges
 }
 
-/** Segment intersection; returns t on AB and u on CD in [0,1], or null. */
 function segIntersect(
   a: Point,
   b: Point,
@@ -50,6 +49,10 @@ function segIntersect(
 
 function lerp(a: Point, b: Point, t: number): Point {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+}
+
+function dist(cx: number, cy: number, p: Point): number {
+  return Math.hypot(p[0] - cx, p[1] - cy)
 }
 
 type SubSeg = { p1: Point; p2: Point; layer: 0 | 1 }
@@ -148,7 +151,28 @@ function strokeLine(
   neonGlowStroke(ctx, color, width, alpha)
 }
 
-function strokeOctagon(
+function shortenAtInner(
+  cx: number,
+  cy: number,
+  R: number,
+  from: Point,
+  to: Point,
+  gap: number
+): { a: Point; b: Point } {
+  const len = Math.hypot(to[0] - from[0], to[1] - from[1])
+  if (len < gap * 2) return { a: from, b: to }
+  let a = from
+  let b = to
+  if (dist(cx, cy, from) < R * 0.92) {
+    a = lerp(from, to, gap / len)
+  }
+  if (dist(cx, cy, to) < R * 0.92) {
+    b = lerp(to, from, gap / len)
+  }
+  return { a, b }
+}
+
+export function strokeSeljukOctagon(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
@@ -158,6 +182,7 @@ function strokeOctagon(
   width: number,
   alpha: number
 ): void {
+  if (R < 6 || alpha <= 0.003) return
   const oct = regPts(cx, cy, R * SELJUK_OCTAGON_RATIO, 8, rot + Math.PI / 8)
   ctx.beginPath()
   ctx.moveTo(oct[0][0], oct[0][1])
@@ -167,7 +192,7 @@ function strokeOctagon(
 }
 
 /**
- * Selçuklu yıldızı: iki kare geçmeli (over/under) + merkez sekizgen.
+ * Selçuklu yıldızı: iki kare geçmeli (over/under with crossing gaps) — octagon drawn separately.
  */
 export function strokeSeljukStar(
   ctx: CanvasRenderingContext2D,
@@ -178,7 +203,13 @@ export function strokeSeljukStar(
   color: string,
   width: number,
   alpha: number,
-  opts?: { octagonColor?: string; octagonWidth?: number; octagonAlpha?: number }
+  opts?: {
+    bgColor?: string
+    drawOctagon?: boolean
+    octagonColor?: string
+    octagonWidth?: number
+    octagonAlpha?: number
+  }
 ): void {
   if (alpha <= 0.003 || R < 1) return
 
@@ -188,22 +219,58 @@ export function strokeSeljukStar(
     ...splitSquareWeave(cx, cy, R, rotA, 0, rotB),
     ...splitSquareWeave(cx, cy, R, rotB, 1, rotA),
   ]
+  const gap = Math.max(width * 2.8, R * 0.022)
+  const bg = opts?.bgColor
 
   const drawLayer = (layer: 0 | 1): void => {
     for (const s of parts) {
       if (s.layer !== layer) continue
-      strokeLine(ctx, s.p1[0], s.p1[1], s.p2[0], s.p2[1], color, width, alpha)
+      const { a, b } =
+        layer === 1
+          ? shortenAtInner(cx, cy, R, s.p1, s.p2, gap)
+          : { a: s.p1, b: s.p2 }
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.5) continue
+      strokeLine(ctx, a[0], a[1], b[0], b[1], color, width, alpha)
+    }
+  }
+
+  const maskCrossingsWithBg = (): void => {
+    if (!bg) return
+    const coverW = Math.max(width * 3.4, gap * 1.2)
+    for (const s of parts) {
+      if (s.layer !== 1) continue
+      if (dist(cx, cy, s.p1) > R * 0.92 && dist(cx, cy, s.p2) > R * 0.92) {
+        const mid = lerp(s.p1, s.p2, 0.5)
+        if (dist(cx, cy, mid) > R * SELJUK_OCTAGON_RATIO * 1.05) continue
+        ctx.beginPath()
+        ctx.moveTo(s.p1[0], s.p1[1])
+        ctx.lineTo(s.p2[0], s.p2[1])
+        ctx.strokeStyle = bg
+        ctx.globalAlpha = Math.min(1, alpha * 1.1)
+        ctx.lineWidth = coverW
+        ctx.lineCap = 'round'
+        ctx.stroke()
+        ctx.globalAlpha = 1
+      }
     }
   }
 
   drawLayer(0)
+  maskCrossingsWithBg()
   drawLayer(1)
 
-  if (R >= 6) {
-    const octColor = opts?.octagonColor ?? color
-    const octW = opts?.octagonWidth ?? Math.max(width * 0.85, 0.9)
-    const octA = opts?.octagonAlpha ?? Math.min(1, alpha * (R >= 40 ? 0.92 : 0.72))
-    strokeOctagon(ctx, cx, cy, R, rot, octColor, octW, octA)
+  const drawOct = opts?.drawOctagon !== false
+  if (drawOct) {
+    strokeSeljukOctagon(
+      ctx,
+      cx,
+      cy,
+      R,
+      rot,
+      opts?.octagonColor ?? color,
+      opts?.octagonWidth ?? Math.max(width * 1.05, 1.1),
+      opts?.octagonAlpha ?? Math.min(1, alpha * (R >= 36 ? 1 : 0.85))
+    )
   }
 }
 
