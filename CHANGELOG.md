@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.16] - 2026-12-23
+
+### Fixed
+
+- Seljuk stars: prominent octagon on every woven star (rings, gold corner satellites, blooms); stronger crossing notches scaled to radius.
+- Mermaid overlay: compact zoom and **Fit all** controls visible on mobile (390px).
+
 ## [0.18.15] - 2026-12-23
 
 ### Fixed

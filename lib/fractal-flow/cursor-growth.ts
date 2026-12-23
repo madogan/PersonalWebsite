@@ -5,7 +5,7 @@ import {
   clamp01,
   easeInOutCubic,
 } from '@/lib/fractal-flow/canvas-math'
-import { strokeSeljukStar, seljukOuterVertex } from '@/lib/fractal-flow/seljuk-star'
+import { paintSeljukStar, strokeSeljukStar } from '@/lib/fractal-flow/seljuk-star'
 
 export type GrowthPalette = {
   bg: string
@@ -80,31 +80,43 @@ export function mountCursorGrowth(opts: {
     const g2 = grow(b.age, 2)
     const R0 = 22
     if (g0 > 0) {
-      strokeSeljukStar(ctx, b.x, b.y, R0 * g0, -Math.PI / 2, palette.neon, 1.4, fade, {
-        bgColor: palette.bg !== 'transparent' ? palette.bg : undefined,
-      })
+      if (palette.bg !== 'transparent') {
+        paintSeljukStar(
+          ctx,
+          b.x,
+          b.y,
+          R0 * g0,
+          -Math.PI / 2,
+          palette.neon,
+          1.4,
+          fade,
+          palette
+        )
+      } else {
+        strokeSeljukStar(ctx, b.x, b.y, R0 * g0, -Math.PI / 2, palette.neon, 1.4, fade)
+      }
     }
     if (g1 > 0) {
       for (let k = 0; k < 8; k++) {
         const a = -Math.PI / 2 + (k * Math.PI) / 4
         const sx = b.x + Math.cos(a) * (R0 + 10 * g1)
         const sy = b.y + Math.sin(a) * (R0 + 10 * g1)
-        strokeSeljukStar(ctx, sx, sy, 9 * g1, a, palette.gold, 1.1, fade, {
-          bgColor: palette.bg !== 'transparent' ? palette.bg : undefined,
-        })
+        if (palette.bg !== 'transparent') {
+          paintSeljukStar(ctx, sx, sy, 9 * g1, a, palette.gold, 1.1, fade, palette, palette.neon)
+        } else {
+          strokeSeljukStar(ctx, sx, sy, 9 * g1, a, palette.gold, 1.1, fade)
+        }
         if (g2 > 0) {
           for (const s of [-1, 0, 1]) {
             const bb = a + (s * Math.PI) / 4
-            strokeSeljukStar(
-              ctx,
-              sx + Math.cos(bb) * (9 + 6 * g2),
-              sy + Math.sin(bb) * (9 + 6 * g2),
-              3.8 * g2,
-              bb,
-              palette.neon,
-              0.9,
-              fade * 0.85
-            )
+            const mx = sx + Math.cos(bb) * (9 + 6 * g2)
+            const my = sy + Math.sin(bb) * (9 + 6 * g2)
+            const mR = 3.8 * g2
+            if (palette.bg !== 'transparent') {
+              paintSeljukStar(ctx, mx, my, mR, bb, palette.neon, 0.9, fade * 0.85, palette)
+            } else {
+              strokeSeljukStar(ctx, mx, my, mR, bb, palette.neon, 0.9, fade * 0.85)
+            }
           }
         }
       }
@@ -117,9 +129,11 @@ export function mountCursorGrowth(opts: {
     if (ambientGrid) {
       for (let x = 48; x < w; x += 72) {
         for (let y = 48; y < h; y += 72) {
-          strokeSeljukStar(ctx, x, y, 7, 0, palette.grid, 1, 0.35, {
-            bgColor: palette.bg !== 'transparent' ? palette.bg : undefined,
-          })
+          if (palette.bg !== 'transparent') {
+            paintSeljukStar(ctx, x, y, 7, 0, palette.grid, 1, 0.35, palette)
+          } else {
+            strokeSeljukStar(ctx, x, y, 7, 0, palette.grid, 1, 0.35)
+          }
         }
       }
     }

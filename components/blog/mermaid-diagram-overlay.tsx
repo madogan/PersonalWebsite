@@ -269,41 +269,42 @@ export function MermaidDiagramOverlay({
         )}
       >
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-grid px-3 py-2">
-          <p className="font-mono text-meta text-muted">
-            <Maximize2 className="mr-1.5 inline h-3.5 w-3.5" aria-hidden />
-            Enlarged diagram — drag to pan, pinch or scroll to zoom
+          <p className="min-w-0 flex-1 font-mono text-meta text-muted">
+            <Maximize2 className="mr-1 inline h-3.5 w-3.5 sm:mr-1.5" aria-hidden />
+            <span className="hidden sm:inline">
+              Enlarged diagram — drag to pan, pinch or scroll to zoom
+            </span>
+            <span className="sm:hidden">Diagram</span>
             {svgRenderedSize ? (
               <span className="ml-2 hidden text-[11px] opacity-70 sm:inline">
                 ({Math.round(svgRenderedSize.width)}×{Math.round(svgRenderedSize.height)}px)
               </span>
             ) : null}
           </p>
-          <div className="flex items-center gap-1">
-            <div className="hidden items-center gap-0.5 sm:flex">
-              <button
-                type="button"
-                className="rounded-sm border border-grid p-2 text-foreground hover:border-neon/50 hover:text-neon focus:outline-none focus-visible:ring-2 focus-visible:ring-neon"
-                aria-label="Zoom out"
-                onClick={() => setScale((s) => clampScale(s - 0.15))}
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                className="rounded-sm border border-grid p-2 text-foreground hover:border-neon/50 hover:text-neon focus:outline-none focus-visible:ring-2 focus-visible:ring-neon"
-                aria-label="Zoom in"
-                onClick={() => setScale((s) => clampScale(s + 0.15))}
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                className="rounded-sm border border-grid px-2 py-2 font-mono text-[11px] text-muted hover:border-neon/50 hover:text-neon focus:outline-none focus-visible:ring-2 focus-visible:ring-neon"
-                onClick={resetToFitAll}
-              >
-                Fit all
-              </button>
-            </div>
+          <div className="flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              className="rounded-sm border border-grid p-1.5 text-foreground hover:border-neon/50 hover:text-neon focus:outline-none focus-visible:ring-2 focus-visible:ring-neon sm:p-2"
+              aria-label="Zoom out"
+              onClick={() => setScale((s) => clampScale(s - 0.15))}
+            >
+              <Minus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </button>
+            <button
+              type="button"
+              className="rounded-sm border border-grid p-1.5 text-foreground hover:border-neon/50 hover:text-neon focus:outline-none focus-visible:ring-2 focus-visible:ring-neon sm:p-2"
+              aria-label="Zoom in"
+              onClick={() => setScale((s) => clampScale(s + 0.15))}
+            >
+              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </button>
+            <button
+              type="button"
+              className="rounded-sm border border-grid px-1.5 py-1 font-mono text-[10px] text-muted hover:border-neon/50 hover:text-neon focus:outline-none focus-visible:ring-2 focus-visible:ring-neon sm:px-2 sm:py-2 sm:text-[11px]"
+              onClick={resetToFitAll}
+            >
+              Fit all
+            </button>
             <button
               ref={closeRef}
               type="button"
