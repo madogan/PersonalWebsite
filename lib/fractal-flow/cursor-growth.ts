@@ -102,7 +102,7 @@ export function mountCursorGrowth(opts: {
         const sx = b.x + Math.cos(a) * (R0 + 10 * g1)
         const sy = b.y + Math.sin(a) * (R0 + 10 * g1)
         if (palette.bg !== 'transparent') {
-          paintSeljukStar(ctx, sx, sy, 9 * g1, a, palette.gold, 1.1, fade, palette, palette.neon)
+          paintSeljukStar(ctx, sx, sy, 9 * g1, a, palette.gold, 1.1, fade, palette)
         } else {
           strokeSeljukStar(ctx, sx, sy, 9 * g1, a, palette.gold, 1.1, fade)
         }

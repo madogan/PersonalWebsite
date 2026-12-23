@@ -70,7 +70,7 @@ export function mountExpandOverlay(opts: {
     for (let k = 0; k < 8; k++) {
       const a = rot + (k * Math.PI) / 4
       const { x: px, y: py } = seljukOuterVertex(cx, cy, R * 0.92, rot, k)
-      paintSeljukStar(ctx, px, py, R * 0.2 * sub, a, palette.gold, 1.2, sub, palette, palette.neon)
+      paintSeljukStar(ctx, px, py, R * 0.2 * sub, a, palette.gold, 1.2, sub, palette)
     }
     if (sub > 0.45) {
       for (let k = 0; k < 8; k++) {

@@ -46,8 +46,7 @@ export function drawStarField(
           palette.gold,
           satW,
           a * 0.65,
-          palette,
-          palette.neon
+          palette
         )
       }
     }

@@ -234,43 +234,37 @@ export function seljukAccentColor(
   return strapColor === palette.gold ? palette.neon : palette.gold
 }
 
-/** Carve octagon from straps, then draw a high-contrast ring (scales with R). */
-export function strokeSeljukOctagonProminent(
+/** Inner octagon: thin stroke on the square intersection, no wide halo. */
+export function strokeSeljukOctagonInner(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
   R: number,
   rot: number,
   strapColor: string,
-  accentColor: string,
-  bgColor: string,
-  alpha: number
+  lineWidth: number,
+  alpha: number,
+  opts?: { accentColor?: string; bgColor?: string; inset?: number }
 ): void {
   if (R < 3.5 || alpha <= 0.003) return
-  const lineW = Math.max(0.75, Math.min(3.4, R * 0.11))
-  const carveW = lineW + Math.max(2, R * 0.22)
+  const inset = opts?.inset ?? 0.985
+  const Ri = R * SELJUK_OCTAGON_RATIO * inset
+  const w = Math.max(0.65, Math.min(lineWidth, Ri * 0.14))
+  const oct = regPts(cx, cy, Ri, 8, rot + Math.PI / 8)
+  ctx.beginPath()
+  ctx.moveTo(oct[0][0], oct[0][1])
+  for (let i = 1; i < oct.length; i++) ctx.lineTo(oct[i][0], oct[i][1])
+  ctx.closePath()
 
-  octagonPath(ctx, cx, cy, R, rot)
+  const strokeColor = opts?.accentColor ?? strapColor
   ctx.save()
-  ctx.strokeStyle = bgColor
-  ctx.globalAlpha = 1
-  ctx.lineWidth = carveW
+  ctx.strokeStyle = strokeColor
+  ctx.globalAlpha = Math.min(1, alpha * 0.98)
+  ctx.lineWidth = w
   ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
   ctx.stroke()
   ctx.restore()
-
-  octagonPath(ctx, cx, cy, R, rot)
-  ctx.save()
-  ctx.strokeStyle = bgColor
-  ctx.globalAlpha = Math.min(1, alpha * 0.95)
-  ctx.lineWidth = lineW + 2.5
-  ctx.stroke()
-  ctx.restore()
-
-  octagonPath(ctx, cx, cy, R, rot)
-  neonGlowStroke(ctx, accentColor, lineW, Math.min(1, alpha))
-  octagonPath(ctx, cx, cy, R, rot)
-  neonGlowStroke(ctx, strapColor, lineW * 0.65, Math.min(1, alpha * 0.85))
 }
 
 /** Weave + prominent octagon (when palette.bg is set). */
@@ -283,13 +277,11 @@ export function paintSeljukStar(
   strapColor: string,
   width: number,
   alpha: number,
-  palette: SeljukPaintPalette,
-  accentColor?: string
+  palette: SeljukPaintPalette
 ): void {
-  const accent = accentColor ?? seljukAccentColor(strapColor, palette)
   strokeSeljukStar(ctx, cx, cy, R, rot, strapColor, width, alpha, {
     bgColor: palette.bg,
-    accentColor: accent,
+    octagonColor: strapColor,
   })
 }
 
@@ -322,10 +314,16 @@ export function strokeSeljukStar(
     ...splitSquareWeave(cx, cy, R, rotA, 0, rotB),
     ...splitSquareWeave(cx, cy, R, rotB, 1, rotA),
   ]
-  const gap = Math.max(width * 4.8, R * 0.052)
+  const gap = Math.min(
+    Math.max(width * 3.6, R * 0.036),
+    Math.max(2.2, R * 0.075)
+  )
   const bg = opts?.bgColor
   const crossings = collectSquareCrossings(cx, cy, R, rotA, rotB)
-  const notchR = Math.max(gap * 1.55, width * 3.5, R * 0.046)
+  const notchR = Math.min(
+    Math.max(gap * 1.45, width * 2.6, R * 0.034),
+    Math.max(2.4, R * 0.058)
+  )
 
   const drawLayer = (layer: 0 | 1): void => {
     for (const s of parts) {
@@ -354,7 +352,10 @@ export function strokeSeljukStar(
 
   const maskCrossingsWithBg = (): void => {
     if (!bg) return
-    const coverW = Math.max(width * 4.2, gap * 1.45, R * 0.024)
+    const coverW = Math.min(
+      Math.max(width * 3.2, gap * 1.25),
+      Math.max(2.5, R * 0.022)
+    )
     for (const s of parts) {
       if (s.layer !== 1) continue
       const mid = lerp(s.p1, s.p2, 0.5)
@@ -390,16 +391,18 @@ export function strokeSeljukStar(
     opts?.octagonAlpha ?? Math.min(1, alpha * (R >= 8 ? 1 : 0.9))
 
   if (bg) {
-    strokeSeljukOctagonProminent(
+    strokeSeljukOctagonInner(
       ctx,
       cx,
       cy,
       R,
       rot,
       opts?.octagonColor ?? color,
-      opts?.accentColor ?? color,
-      bg,
-      octAlpha
+      opts?.octagonWidth ?? width,
+      octAlpha,
+      {
+        accentColor: opts?.accentColor ?? opts?.octagonColor ?? color,
+      }
     )
     return
   }
