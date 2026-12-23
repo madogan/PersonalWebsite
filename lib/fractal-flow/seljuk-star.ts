@@ -221,7 +221,20 @@ export function strokeSeljukOctagon(
   neonGlowStroke(ctx, color, width, alpha)
 }
 
-/** Large hero stars: carve octagon from straps, then draw a high-contrast ring on top. */
+export type SeljukPaintPalette = {
+  bg: string
+  neon: string
+  gold: string
+}
+
+export function seljukAccentColor(
+  strapColor: string,
+  palette: SeljukPaintPalette
+): string {
+  return strapColor === palette.gold ? palette.neon : palette.gold
+}
+
+/** Carve octagon from straps, then draw a high-contrast ring (scales with R). */
 export function strokeSeljukOctagonProminent(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -233,9 +246,9 @@ export function strokeSeljukOctagonProminent(
   bgColor: string,
   alpha: number
 ): void {
-  if (R < 14 || alpha <= 0.003) return
-  const lineW = Math.max(1.35, Math.min(3.2, R * 0.014))
-  const carveW = lineW + Math.max(3, R * 0.028)
+  if (R < 3.5 || alpha <= 0.003) return
+  const lineW = Math.max(0.75, Math.min(3.4, R * 0.11))
+  const carveW = lineW + Math.max(2, R * 0.22)
 
   octagonPath(ctx, cx, cy, R, rot)
   ctx.save()
@@ -260,6 +273,26 @@ export function strokeSeljukOctagonProminent(
   neonGlowStroke(ctx, strapColor, lineW * 0.65, Math.min(1, alpha * 0.85))
 }
 
+/** Weave + prominent octagon (when palette.bg is set). */
+export function paintSeljukStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  R: number,
+  rot: number,
+  strapColor: string,
+  width: number,
+  alpha: number,
+  palette: SeljukPaintPalette,
+  accentColor?: string
+): void {
+  const accent = accentColor ?? seljukAccentColor(strapColor, palette)
+  strokeSeljukStar(ctx, cx, cy, R, rot, strapColor, width, alpha, {
+    bgColor: palette.bg,
+    accentColor: accent,
+  })
+}
+
 /**
  * Selçuklu yıldızı: iki kare geçmeli (over/under with crossing gaps) — octagon drawn separately.
  */
@@ -278,6 +311,7 @@ export function strokeSeljukStar(
     octagonColor?: string
     octagonWidth?: number
     octagonAlpha?: number
+    accentColor?: string
   }
 ): void {
   if (alpha <= 0.003 || R < 1) return
@@ -288,10 +322,10 @@ export function strokeSeljukStar(
     ...splitSquareWeave(cx, cy, R, rotA, 0, rotB),
     ...splitSquareWeave(cx, cy, R, rotB, 1, rotA),
   ]
-  const gap = Math.max(width * 3.8, R * 0.038)
+  const gap = Math.max(width * 4.8, R * 0.052)
   const bg = opts?.bgColor
   const crossings = collectSquareCrossings(cx, cy, R, rotA, rotB)
-  const notchR = Math.max(gap * 1.35, width * 2.8, R * 0.034)
+  const notchR = Math.max(gap * 1.55, width * 3.5, R * 0.046)
 
   const drawLayer = (layer: 0 | 1): void => {
     for (const s of parts) {
@@ -350,18 +384,36 @@ export function strokeSeljukStar(
   drawLayer(1)
 
   const drawOct = opts?.drawOctagon !== false
-  if (drawOct) {
-    strokeSeljukOctagon(
+  if (!drawOct) return
+
+  const octAlpha =
+    opts?.octagonAlpha ?? Math.min(1, alpha * (R >= 8 ? 1 : 0.9))
+
+  if (bg) {
+    strokeSeljukOctagonProminent(
       ctx,
       cx,
       cy,
       R,
       rot,
       opts?.octagonColor ?? color,
-      opts?.octagonWidth ?? Math.max(width * 1.05, 1.1),
-      opts?.octagonAlpha ?? Math.min(1, alpha * (R >= 36 ? 1 : 0.85))
+      opts?.accentColor ?? color,
+      bg,
+      octAlpha
     )
+    return
   }
+
+  strokeSeljukOctagon(
+    ctx,
+    cx,
+    cy,
+    R,
+    rot,
+    opts?.octagonColor ?? color,
+    opts?.octagonWidth ?? Math.max(width * 1.05, 1.1),
+    octAlpha
+  )
 }
 
 /** Outer vertices of the two-square star (for radial satellite placement). */

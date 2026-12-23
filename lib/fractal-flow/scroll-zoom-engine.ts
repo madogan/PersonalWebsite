@@ -9,11 +9,7 @@ import {
   createCanvasLoop,
   clamp01,
 } from '@/lib/fractal-flow/canvas-math'
-import {
-  strokeSeljukStar,
-  strokeSeljukOctagonProminent,
-  seljukOuterVertex,
-} from '@/lib/fractal-flow/seljuk-star'
+import { paintSeljukStar, seljukOuterVertex } from '@/lib/fractal-flow/seljuk-star'
 
 export type ScrollZoomPalette = {
   bg: string
@@ -132,34 +128,16 @@ export function mountScrollZoomEngine(opts: MountOptions): ScrollZoomController 
       ctx.arc(cx, cy, rs, 0, 2 * Math.PI)
       neonGlowStroke(ctx, palette.neon, 0.6, a * 0.22)
       const strapW = Math.max(1.5, Math.min(2.4, rs * 0.012))
-      strokeSeljukStar(ctx, cx, cy, rs, rot, color, strapW, a, {
-        bgColor: palette.bg,
-        drawOctagon: false,
-      })
+      paintSeljukStar(ctx, cx, cy, rs, rot, color, strapW, a, palette)
 
       if (rs > 48) {
         for (let k = 0; k < 8; k++) {
           const an = rot + (k * Math.PI) / 4
           const { x, y } = seljukOuterVertex(cx, cy, rs, rot, k)
-          strokeSeljukStar(ctx, x, y, rs * 0.08, an, palette.gold, 1, a * 0.65, {
-            bgColor: palette.bg,
-          })
+          const satR = rs * 0.08
+          const satW = Math.max(0.85, Math.min(1.75, satR * 0.14))
+          paintSeljukStar(ctx, x, y, satR, an, palette.gold, satW, a * 0.65, palette, palette.neon)
         }
-      }
-
-      if (rs >= 28) {
-        const accent = i % 2 === 0 ? palette.gold : palette.neon
-        strokeSeljukOctagonProminent(
-          ctx,
-          cx,
-          cy,
-          rs,
-          rot,
-          color,
-          accent,
-          palette.bg,
-          Math.min(1, a * (rs >= 36 ? 1 : 0.9))
-        )
       }
     }
 
