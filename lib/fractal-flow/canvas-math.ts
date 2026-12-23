@@ -8,26 +8,6 @@ export function clamp01(t: number): number {
   return Math.max(0, Math.min(1, t))
 }
 
-export function starPath(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  R: number,
-  ratio: number,
-  rot: number
-): void {
-  ctx.beginPath()
-  for (let k = 0; k < 16; k++) {
-    const a = rot + (k * PI) / 8
-    const r = k % 2 === 0 ? R : R * ratio
-    const x = cx + Math.cos(a) * r
-    const y = cy + Math.sin(a) * r
-    if (k === 0) ctx.moveTo(x, y)
-    else ctx.lineTo(x, y)
-  }
-  ctx.closePath()
-}
-
 export function neonGlowStroke(
   ctx: CanvasRenderingContext2D,
   color: string,

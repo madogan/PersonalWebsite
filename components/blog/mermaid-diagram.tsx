@@ -1,7 +1,13 @@
 'use client'
 
+import { Maximize2 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from 'next-themes'
+import { MermaidDiagramOverlay } from '@/components/blog/mermaid-diagram-overlay'
+import {
+  applyMermaidSvgToContainer,
+  renderMermaidSvg,
+} from '@/lib/mermaid/render-mermaid'
 import { cn } from '@/lib/utils'
 
 type MermaidDiagramProps = {
@@ -11,9 +17,12 @@ type MermaidDiagramProps = {
 
 export function MermaidDiagram({ chart, className }: MermaidDiagramProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const expandRef = useRef<HTMLButtonElement>(null)
   const id = useId().replace(/:/g, '')
   const { resolvedTheme } = useTheme()
   const [error, setError] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState(false)
+  const [hasSvg, setHasSvg] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -24,50 +33,14 @@ export function MermaidDiagram({ chart, className }: MermaidDiagramProps) {
       }
 
       setError(null)
+      setHasSvg(false)
 
       try {
-        const mermaid = (await import('mermaid')).default
         const isDark = resolvedTheme === 'dark'
-
-        const neonTheme = {
-          primaryColor: isDark ? '#1a2332' : '#e8f4fc',
-          primaryTextColor: isDark ? '#e2e8f0' : '#0f172a',
-          primaryBorderColor: isDark ? '#22d3ee' : '#0891b2',
-          lineColor: isDark ? '#94a3b8' : '#475569',
-          secondaryColor: isDark ? '#0f172a' : '#f1f5f9',
-          tertiaryColor: isDark ? '#1e293b' : '#ffffff',
-          fontSize: '13px',
-        }
-
-        mermaid.initialize({
-          startOnLoad: false,
-          theme: 'base',
-          securityLevel: 'strict',
-          fontFamily: 'ui-sans-serif, system-ui, sans-serif',
-          themeVariables: neonTheme,
-          flowchart: {
-            htmlLabels: true,
-            curve: 'basis',
-            padding: 12,
-            nodeSpacing: 28,
-            rankSpacing: 36,
-          },
-        })
-
-        const { svg } = await mermaid.render(`mermaid-${id}`, chart.trim())
-
+        const svg = await renderMermaidSvg(chart, id, isDark, 'inline')
         if (!cancelled && containerRef.current) {
-          containerRef.current.innerHTML = svg
-          const svgEl = containerRef.current.querySelector('svg')
-          if (svgEl) {
-            svgEl.setAttribute('role', 'img')
-            svgEl.classList.add('mx-auto', 'h-auto', 'w-full', 'max-w-full')
-            svgEl.removeAttribute('height')
-            svgEl.removeAttribute('width')
-            svgEl.style.width = '100%'
-            svgEl.style.maxWidth = '100%'
-            svgEl.style.height = 'auto'
-          }
+          applyMermaidSvgToContainer(containerRef.current, svg, 'inline')
+          setHasSvg(true)
         }
       } catch (e) {
         if (!cancelled) {
@@ -98,13 +71,38 @@ export function MermaidDiagram({ chart, className }: MermaidDiagramProps) {
   }
 
   return (
-    <div
-      className={cn(
-        'mb-6 overflow-x-hidden rounded-lg border border-notebook-divider bg-foreground/[0.03] p-4',
-        className
-      )}
-    >
-      <div ref={containerRef} className="min-w-0 [&_svg]:max-w-full" />
-    </div>
+    <>
+      <div
+        className={cn(
+          'relative mb-6 overflow-x-hidden rounded-lg border border-notebook-divider bg-foreground/[0.03] p-4',
+          className
+        )}
+      >
+        <div ref={containerRef} className="min-w-0 [&_svg]:max-w-full" />
+        {hasSvg ? (
+          <button
+            ref={expandRef}
+            type="button"
+            className={cn(
+              'absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-sm',
+              'border border-grid/80 bg-panel/95 text-muted shadow-sm backdrop-blur-sm',
+              'opacity-90 transition hover:border-neon/50 hover:text-neon',
+              'focus:outline-none focus-visible:ring-2 focus-visible:ring-neon focus-visible:ring-offset-2 focus-visible:ring-offset-panel'
+            )}
+            aria-label="Enlarge diagram to fullscreen"
+            title="Enlarge diagram"
+            onClick={() => setExpanded(true)}
+          >
+            <Maximize2 className="h-4 w-4" aria-hidden />
+          </button>
+        ) : null}
+      </div>
+      <MermaidDiagramOverlay
+        chart={chart}
+        open={expanded}
+        onClose={() => setExpanded(false)}
+        returnFocusRef={expandRef}
+      />
+    </>
   )
 }

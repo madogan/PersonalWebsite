@@ -1,12 +1,19 @@
 'use client'
 
 import { useId } from 'react'
+import {
+  seljukStarInterlacePathD,
+  seljukStarOctagonPathD,
+} from '@/lib/fractal-flow/seljuk-star'
 
 /** Subtle girih star field + grid (concept HUD); no hooked-arm motifs. */
 export function GirihHeroBackdrop() {
   const uid = useId().replace(/:/g, '')
   const patternId = `girih-hero-${uid}`
   const maskId = `girih-mask-${uid}`
+  const cx = 44
+  const cy = 44
+  const R = 30.8
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
@@ -25,8 +32,16 @@ export function GirihHeroBackdrop() {
             patternUnits="userSpaceOnUse"
           >
             <g fill="none" stroke="currentColor" strokeWidth="1" opacity="0.65">
-              <polygon points="44.00,13.20 50.48,28.35 65.78,22.22 59.65,37.52 74.80,44.00 59.65,50.48 65.78,65.78 50.48,59.65 44.00,74.80 37.52,59.65 22.22,65.78 28.35,50.48 13.20,44.00 28.35,37.52 22.22,22.22 37.52,28.35" />
-              <polygon points="53.70,48.02 48.02,53.70 39.98,53.70 34.30,48.02 34.30,39.98 39.98,34.30 48.02,34.30 53.70,39.98" />
+              <path
+                d={seljukStarInterlacePathD(cx, cy, R, -Math.PI / 2)}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={seljukStarOctagonPathD(cx, cy, R, -Math.PI / 2)}
+                strokeWidth="0.85"
+                opacity="0.5"
+              />
             </g>
           </pattern>
           <linearGradient id={maskId} x1="0" x2="1" y1="0" y2="0">

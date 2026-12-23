@@ -1,13 +1,11 @@
 import type { BlogStarExpandDetail } from '@/components/blog/star-transition-link'
-import { STAR_INNER_RATIO } from '@/lib/fractal-flow/constants'
 import {
-  starPath,
-  neonGlowStroke,
   fitCanvas,
   createCanvasLoop,
   clamp01,
   easeInOutCubic,
 } from '@/lib/fractal-flow/canvas-math'
+import { strokeSeljukStar, seljukOuterVertex } from '@/lib/fractal-flow/seljuk-star'
 import type { GrowthPalette } from '@/lib/fractal-flow/cursor-growth'
 
 export type ExpandOrigin = {
@@ -66,34 +64,31 @@ export function mountExpandOverlay(opts: {
     const R = origin.baseR + (targetR - origin.baseR) * e
     const rot = (e * Math.PI) / 4
 
-    starPath(ctx, cx, cy, R, STAR_INNER_RATIO, rot)
-    neonGlowStroke(ctx, palette.neon, 2 + e, 1 - e * 0.25)
+    strokeSeljukStar(ctx, cx, cy, R, rot, palette.neon, 2 + e, 1 - e * 0.25)
 
     const sub = clamp01((e - 0.15) / 0.32)
     for (let k = 0; k < 8; k++) {
       const a = rot + (k * Math.PI) / 4
-      const px = cx + Math.cos(a) * R * 0.92
-      const py = cy + Math.sin(a) * R * 0.92
-      starPath(ctx, px, py, R * 0.2 * sub, STAR_INNER_RATIO, a)
-      neonGlowStroke(ctx, palette.gold, 1.2, sub)
+      const { x: px, y: py } = seljukOuterVertex(cx, cy, R * 0.92, rot, k)
+      strokeSeljukStar(ctx, px, py, R * 0.2 * sub, a, palette.gold, 1.2, sub)
     }
     if (sub > 0.45) {
       for (let k = 0; k < 8; k++) {
         const a = rot + (k * Math.PI) / 4
-        const px = cx + Math.cos(a) * R * 0.92
-        const py = cy + Math.sin(a) * R * 0.92
+        const { x: px, y: py } = seljukOuterVertex(cx, cy, R * 0.92, rot, k)
         for (let m = 0; m < 8; m++) {
           const b = rot + (m * Math.PI) / 4
           const leaf = clamp01((e - 0.5) / 0.28)
-          starPath(
+          strokeSeljukStar(
             ctx,
             px + Math.cos(b) * R * 0.18 * sub,
             py + Math.sin(b) * R * 0.18 * sub,
             R * 0.06 * leaf,
-            STAR_INNER_RATIO,
-            b
+            b,
+            palette.neon,
+            0.85,
+            leaf
           )
-          neonGlowStroke(ctx, palette.neon, 0.85, leaf)
         }
       }
     }

@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { clamp01 } from '@/lib/fractal-flow/canvas-math'
+import {
+  seljukStarInterlacePathD,
+  seljukStarOctagonPathD,
+} from '@/lib/fractal-flow/seljuk-star'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { cn } from '@/lib/utils'
 
@@ -77,9 +81,16 @@ export function FractalSubStarItem({
       >
         <svg viewBox="0 0 24 24" className="h-full w-full text-gold" fill="none">
           <path
-            d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z"
+            d={seljukStarInterlacePathD(12, 12, 10, -Math.PI / 2)}
             stroke="currentColor"
             strokeWidth="1.2"
+            strokeLinecap="round"
+          />
+          <path
+            d={seljukStarOctagonPathD(12, 12, 10, -Math.PI / 2)}
+            stroke="currentColor"
+            strokeWidth="0.85"
+            opacity="0.65"
           />
         </svg>
       </span>
