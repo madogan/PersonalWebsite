@@ -61,17 +61,12 @@ export function MermaidDiagram({ chart, className }: MermaidDiagramProps) {
           const svgEl = containerRef.current.querySelector('svg')
           if (svgEl) {
             svgEl.setAttribute('role', 'img')
-            svgEl.classList.add('mx-auto', 'h-auto')
+            svgEl.classList.add('mx-auto', 'h-auto', 'w-full', 'max-w-full')
             svgEl.removeAttribute('height')
-            const viewBox = svgEl.getAttribute('viewBox')
-            if (viewBox) {
-              const parts = viewBox.split(/\s+/).map(Number)
-              if (parts.length === 4 && parts[2] > 0) {
-                svgEl.style.minWidth = `${Math.min(parts[2], 720)}px`
-              }
-            }
+            svgEl.removeAttribute('width')
             svgEl.style.width = '100%'
-            svgEl.style.maxWidth = 'none'
+            svgEl.style.maxWidth = '100%'
+            svgEl.style.height = 'auto'
           }
         }
       } catch (e) {
@@ -105,7 +100,7 @@ export function MermaidDiagram({ chart, className }: MermaidDiagramProps) {
   return (
     <div
       className={cn(
-        'mb-6 overflow-x-auto rounded-lg border border-notebook-divider bg-foreground/[0.03] p-4',
+        'mb-6 overflow-x-hidden rounded-lg border border-notebook-divider bg-foreground/[0.03] p-4',
         className
       )}
     >

@@ -1,0 +1,177 @@
+---
+title: 'eBPF and OpenTelemetry in Shadow Mode: De-Risking Zero-Code Instrumentation and APM Migrations'
+description: >-
+  A vendor-neutral guide to running eBPF-based, zero-code instrumentation alongside existing OpenTelemetry SDKs and APM agents: a node-agent and Collector architecture, a shadow-mode comparison method, what eBPF can and cannot see, security and compliance concerns for regulated environments, a phased rollout plan, and a readiness checklist.
+date: '2026-12-23'
+tags:
+  - SRE
+  - Observability
+  - eBPF
+  - OpenTelemetry
+  - APM
+  - Platform Engineering
+locale: en
+---
+
+
+## 1. The Instrumentation Gap
+
+Most production estates are only partly instrumented. Newer services ship with OpenTelemetry SDKs. Older ones carry a commercial APM agent, a vendor-specific library, or nothing at all. Legacy binaries, third-party software, and services owned by teams that have no time to touch the code stay dark for years.
+
+Adding an SDK to every one of those services is a coordination problem more than a technical one. It means code changes, dependency upgrades, rebuilds, redeployments, and regression testing, repeated across many teams and release calendars.
+
+eBPF-based auto-instrumentation offers a different starting point. A privileged agent on the host attaches probes to the kernel and to running processes, parses supported protocols, and emits traces and RED metrics (rate, errors, duration) without changing application code or restarting services. OpenTelemetry eBPF Instrumentation (OBI), which began with Grafana's donation of Beyla to OpenTelemetry in 2025 and reached v1.0.0 on 30 October 2026, is the vendor-neutral open-source project in this space. Commercial vendors are moving the same way; in December 2026, for example, Last9 announced an alpha eBPF sensor that fills in service throughput, errors, and latency from network traffic.
+
+The tempting move is to treat eBPF as a drop-in replacement for existing instrumentation. That is risky. eBPF sees the network and library boundaries of a process, not its internal business logic, and its view of distributed traces has documented limits. The safer pattern is **shadow mode**: run eBPF telemetry in parallel with what you already trust, compare the two, and move dashboards and alerts over only when the new data has earned it.
+
+---
+
+## 2. Reference Architecture
+
+A practical layout keeps three responsibilities separate: capture on the node, local forwarding, and central processing.
+
+```mermaid
+flowchart TD
+    subgraph NODE["EACH LINUX NODE"]
+        APP["Applications<br/>SDKs · APM agents · uninstrumented"]
+        EBPF["eBPF agent<br/>DaemonSet / host agent"]
+        AG["OTel Collector<br/>agent tier"]
+        APP -. "kernel + library probes" .-> EBPF
+        APP -- "SDK / APM telemetry" --> AG
+        EBPF -- "OTLP" --> AG
+    end
+    subgraph CORE["CENTRAL PLATFORM"]
+        GW["OTel Collector<br/>gateway tier"]
+        BK["Backends<br/>metrics · traces · APM"]
+        CMP["Comparison layer<br/>shadow vs. existing"]
+    end
+    AG -- "OTLP" --> GW
+    GW --> BK
+    BK --> CMP
+    WIN["Windows hosts<br/>SDK / APM agents only"] -. "no eBPF agent" .-> GW
+```
+
+**Node-level eBPF agent.** On Kubernetes this is typically a DaemonSet with host network and host PID access so it can see every process and packet on the node. On Linux VMs it runs as a host service. It discovers processes, attaches probes, and exports OTLP.
+
+**Collector agent tier.** A local OpenTelemetry Collector receives telemetry from the eBPF agent, SDKs, and other collectors. It adds resource attributes, batches, and buffers, and keeps backend credentials off the eBPF agent itself. Some eBPF agents can also run as a Collector receiver, which simplifies the local pipeline.
+
+**Collector gateway tier.** A central, horizontally scaled tier per cluster, data center, or region. This is where you enforce the controls that matter in an enterprise: attribute redaction, filtering, tail sampling, routing between backends, and separation of shadow data from production data.
+
+**Existing telemetry stays in place.** SDKs and APM agents keep exporting as before. Shadow mode adds a parallel stream; it does not remove anything.
+
+**Windows hosts are a separate path.** OBI's documentation states that it does not support non-Linux operating systems. In large mixed Linux/Windows estates, Windows services keep their SDK or APM agents, and the gateway tier becomes the place where both worlds meet.
+
+---
+
+## 3. Shadow Mode: Compare Before You Cut Over
+
+Shadow mode means the eBPF stream is collected, stored, and analyzed, but nothing operational depends on it yet. Dashboards, alerts, SLOs, and on-call workflows continue to use the existing source of truth. Last9's alpha sensor describes the same idea in product terms: run it with a separate metric prefix to compare with current numbers, then cut over, and optionally skip processes that already send OpenTelemetry traces.
+
+```mermaid
+flowchart TD
+    A["1 · Inventory<br/>services, OS, kernels, TLS, owners"] --> B["2 · Deploy in shadow<br/>separate prefix / dataset"]
+    B --> C["3 · Compare per service<br/>rate · errors · latency"]
+    C --> D{"Acceptance criteria met<br/>and gaps explained?"}
+    D -- "no" --> E["Tune config, fix mapping,<br/>or keep existing agent"]
+    E --> C
+    D -- "yes" --> F["4 · Cut over dashboards<br/>and alerts per service"]
+    F --> G["5 · Keep both for a<br/>bake period, then retire"]
+```
+
+### What to compare
+
+Compare per service, per endpoint or route, and over the same time windows, including peak traffic and at least one incident or deployment:
+
+- **Request rate:** Do both sources count the same requests? Differences often come from health checks, internal calls, or requests that fail before reaching the application.
+- **Error rate:** Do both classify the same responses as errors? Check how each treats HTTP 4xx versus 5xx, gRPC status codes, and timeouts or connection resets.
+- **Latency:** Are percentiles comparable? eBPF may measure at the socket or library boundary, while an SDK measures inside the handler. A consistent offset is acceptable if it is understood; an inconsistent one is not.
+- **Topology:** Do service-to-service and service-to-database edges match what the existing APM shows?
+- **Trace continuity:** For a sample of requests, does the eBPF trace connect the same services as the existing distributed trace?
+
+### Defining acceptance thresholds
+
+There is no universal number that makes eBPF data "good enough", and this post deliberately does not propose one. Each team should define thresholds before looking at the results, agree them with the service owners, and record them. Useful qualitative criteria:
+
+- The two sources move together: when traffic rises, falls, or spikes, both show the same shape and timing.
+- Errors detected by the existing tool are also detected by eBPF, and eBPF does not introduce errors that operations cannot explain.
+- Latency percentiles rank endpoints the same way, so the slowest routes remain the slowest routes.
+- Every alert that fired on the existing data during the shadow period would also have fired on the eBPF data, and eBPF would not have produced unexplained extra alerts.
+- Every persistent discrepancy has a documented cause.
+
+### Cut over per service
+
+Cut over one service or service group at a time, starting with low-criticality services on Linux. Switch dashboards first, then alerts and SLOs, and keep the old instrumentation running for a bake period so you can roll back by switching a dashboard or alert source rather than redeploying anything.
+
+---
+
+## 4. What eBPF Can and Cannot See
+
+### Strengths
+
+- **Protocol coverage without code changes.** OBI documents client and server instrumentation for HTTP/HTTPS, HTTP/2, gRPC, Kafka, NATS, MQTT, Memcached, and JSON-RPC; databases such as PostgreSQL, MySQL, MSSQL, and Redis; and client-side coverage for MongoDB, Elasticsearch, OpenSearch, Couchbase, Aerospike, AMQP 1.0, and DNS, among others.
+- **Encrypted traffic.** OBI states that it can capture transactions over TLS/SSL without decryption, by observing data at library boundaries inside the process.
+- **Broad language support on Linux.** Java, .NET, Go, Python, Ruby, Node.js, C, C++, and Rust are listed.
+- **Services nobody will re-instrument.** Third-party and legacy Linux workloads can get RED metrics and dependency edges.
+
+### Limits
+
+- **No business context.** eBPF cannot see custom spans, application-specific attributes, or business events that are not visible at its observation points. The OBI documentation explicitly recommends language agents or manual instrumentation for these cases.
+- **TLS and trace propagation.** Seeing TLS traffic is not the same as propagating trace context through it. According to OBI's distributed tracing documentation, network-level propagation for HTTPS can only deliver context to other OBI-instrumented services and can be disrupted by L7 proxies or load balancers, which terminate and replay connections. Generic encrypted HTTP/2 cannot have context injected at the network layer. Go library-level propagation works for HTTPS but relies on writing to process memory, which kernel integrity lockdown (often enabled with Secure Boot) disables.
+- **Distributed trace gaps.** Outgoing network-level context propagation is disabled by default in OBI and must be enabled. Parsing incoming headers at network level generally requires kernel 5.17 or newer unless the feature was backported. Asynchronous and threaded handoffs depend on runtime-specific support. Expect some traces to be split or to have missing parents during shadow mode, and measure how often.
+- **Kernel and platform requirements.** OBI requires Linux on amd64 or arm64, BTF support, and kernel 5.8 or later, with a documented exception for RHEL-family 4.18+ kernels. Older enterprise kernels, locked-down nodes, and Windows hosts fall outside this.
+- **Operational quirks.** The OBI docs list known issues such as application metrics that can remain missing after a Pod starts or restarts until the agent is restarted.
+- **Overhead.** eBPF agents are designed to be lightweight, but "minimal" is not "zero". Measure CPU and memory of the agent on your own nodes under representative load, including high-throughput and TLS-heavy services, and set resource limits. Do not rely on vendor benchmark numbers from a different workload.
+
+---
+
+## 5. Security and Compliance in Regulated Environments
+
+An eBPF agent is a privileged component on every node it runs on, so it deserves the same scrutiny as any other node-level agent.
+
+- **Privileges.** OBI can run as root, but it is designed to use only the Linux capabilities its configuration needs, such as `CAP_BPF`, `CAP_PERFMON`, `CAP_SYS_PTRACE`, and, for context propagation, `CAP_NET_ADMIN`. Grant the minimum set, and consider enforcing it so the agent fails instead of running half-configured.
+- **Host access.** DaemonSet deployments commonly use host network, host PID, and mounts such as `/sys/fs/cgroup` and, on some kernels, `/sys/kernel/tracing`. Document each mount and capability in the security review.
+- **Data exposure.** Protocol parsing can capture URLs, query strings, database statements, and, when explicitly enabled, payload details such as GenAI request attributes. Route shadow data through the gateway tier and apply redaction and filtering there before it reaches any backend.
+- **Supply chain.** Pin versions, verify signatures and checksums, and review SBOMs where the project provides them; OBI 1.0 added signed artifacts, checksums, and SBOMs.
+- **Change management.** Treat the agent rollout as a production change: staged, reversible, and with a documented uninstall path.
+- **Telemetry schema drift.** Dashboards and alerts depend on metric and attribute names. OBI 1.0 commits to a migration path for telemetry whose semantic conventions are still developing, but upgrades should still be validated in a canary.
+
+---
+
+## 6. Phased Rollout Plan
+
+1. **Inventory and feasibility.** List services, owners, operating systems, kernel versions, BTF availability, TLS termination points, proxies, and existing instrumentation. Mark Windows hosts and unsupported kernels as out of scope for eBPF.
+2. **Non-production pilot.** Deploy the agent and Collector tiers in a test or staging cluster. Validate discovery, service naming, export, redaction, and resource usage.
+3. **Production shadow on a small Linux scope.** Enable shadow mode for a few low-criticality services. Store eBPF data separately from production data.
+4. **Comparison period.** Run the comparison from Section 3 across normal traffic, peak load, deployments, and incidents. Record discrepancies and their causes.
+5. **Per-service cutover.** Move dashboards, then alerts and SLOs, for services that meet the agreed criteria. Keep existing agents during the bake period.
+6. **Expand and decide the steady state.** Extend to more Linux services. Decide per service whether eBPF replaces the old agent, complements the SDK, or is not suitable. Windows and business-level tracing remain on SDK or APM agents.
+7. **Operate.** Monitor the agent itself, track kernel and agent upgrades through canaries, and review coverage regularly.
+
+---
+
+## 7. Readiness Checklist
+
+- [ ] Service inventory includes OS, kernel version, BTF, architecture, and TLS termination.
+- [ ] Windows and unsupported Linux hosts have a defined alternative.
+- [ ] Required capabilities and host mounts are documented and approved by security.
+- [ ] Shadow data is stored under a separate prefix, dataset, or backend tenant.
+- [ ] Redaction and filtering rules are applied at the gateway tier.
+- [ ] Agent versions are pinned and artifacts verified.
+- [ ] Agent CPU and memory are measured on representative nodes.
+- [ ] Comparison covers rate, errors, latency percentiles, topology, and trace continuity.
+- [ ] Acceptance criteria are agreed with service owners before results are reviewed.
+- [ ] Alert replay confirms existing alerts would still fire on eBPF data.
+- [ ] Cutover is per service, dashboards before alerts, with a rollback path.
+- [ ] A bake period is defined before retiring existing instrumentation.
+
+---
+
+## 8. References
+
+1. **OpenTelemetry — OpenTelemetry eBPF Instrumentation (OBI):** https://opentelemetry.io/docs/zero-code/obi/
+2. **OpenTelemetry — OpenTelemetry eBPF Instrumentation reaches v1.0.0 (30 October 2026):** https://opentelemetry.io/blog/2026/obi-v1-release/
+3. **OpenTelemetry — Distributed traces with OBI:** https://opentelemetry.io/docs/zero-code/obi/distributed-traces/
+4. **OpenTelemetry — OBI security, permissions, and capabilities:** https://opentelemetry.io/docs/zero-code/obi/security/
+5. **Grafana — Compare Beyla and OpenTelemetry eBPF Instrumentation:** https://grafana.com/docs/beyla/latest/introduction/obi/
+6. **OpenTelemetry — Gateway deployment pattern:** https://opentelemetry.io/docs/collector/deployment/gateway/
+7. **Last9 — eBPF Sensor for APM and Last9 AI in Slack alerts (21 December 2026):** https://last9.io/changelog/ebpf-sensor-for-apm-and-last9-ai-in-slack-alerts/
