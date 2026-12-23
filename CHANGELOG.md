@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.13] - 2026-12-23
+
+### Fixed
+
+- Mermaid fullscreen overlay: expanded SVGs now get explicit pixel dimensions from `viewBox` (fixes blank 0×0 overlays); fit-to-screen initial zoom with pan/zoom beyond.
+- Mermaid overlay scroll lock: hide overflow on both `html` and `body` (with scrollbar-gutter compensation) while the dialog is open.
+- Home fractal canvas: large Seljuk stars use split square segments with over/under draw order and a clearer central octagon (geçmeli read).
+- Align `package.json` version with site release metadata.
+
 ## [0.18.11] - 2026-12-23
 
 ### Added
