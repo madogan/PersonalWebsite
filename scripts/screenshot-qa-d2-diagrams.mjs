@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 
-const OUT = '/opt/cursor/artifacts/v0.19.0-d2-diagrams-v3'
+const OUT = '/opt/cursor/artifacts/v0.19.0-d2-diagrams-v4'
 const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:3000'
 
 const POSTS = [
@@ -70,7 +70,25 @@ async function main() {
         await page.goto(url, { waitUntil: 'networkidle', timeout: 120000 })
         await applyTheme(page, theme)
         await page.reload({ waitUntil: 'networkidle' })
-        await page.waitForSelector('.diagram-root img', { timeout: 60000 })
+        const themeAttr = theme === 'dark' ? 'dark' : 'light'
+        await page.waitForSelector(
+          `.diagram-root img[data-diagram-theme="${themeAttr}"]`,
+          { timeout: 60000, state: 'visible' }
+        )
+
+        const visibleSrc = await page
+          .locator(`.diagram-root img[data-diagram-theme="${themeAttr}"]`)
+          .first()
+          .getAttribute('src')
+        if (!visibleSrc?.includes(`-${theme}.svg`)) {
+          report.issues.push({
+            url,
+            vp,
+            theme,
+            type: 'wrong-diagram-theme-src',
+            visibleSrc,
+          })
+        }
 
         const overflow = await checkOverflow(page)
         if (overflow.overflow) {

@@ -12,19 +12,19 @@ import {
 import { createPortal } from 'react-dom'
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock'
 import { useFocusTrap } from '@/hooks/use-focus-trap'
-import { expandedSvgPixelSize } from '@/lib/diagram/apply-svg'
-import { diagramPublicPath } from '@/lib/diagram/apply-svg'
+import {
+  diagramPublicPath,
+  expandedSvgPixelSize,
+} from '@/lib/diagram/apply-svg'
 import { cn } from '@/lib/utils'
 
 const MIN_SCALE = 0.04
 const MAX_SCALE = 4
-/** Nominal D2 diagram font size (content/diagrams/_theme-*.d2). */
 const DIAGRAM_FONT_PX = 15
 const MIN_LABEL_PX = 10
 
 type DiagramOverlayProps = {
   name: string
-  isDark: boolean
   alt: string
   title?: string
   open: boolean
@@ -32,9 +32,16 @@ type DiagramOverlayProps = {
   returnFocusRef: React.RefObject<HTMLButtonElement | null>
 }
 
+function pickThemeImg(
+  light: HTMLImageElement | null,
+  dark: HTMLImageElement | null
+): HTMLImageElement | null {
+  if (typeof document === 'undefined') return light
+  return document.documentElement.classList.contains('dark') ? dark : light
+}
+
 export function DiagramOverlay({
   name,
-  isDark,
   alt,
   title,
   open,
@@ -43,7 +50,8 @@ export function DiagramOverlay({
 }: DiagramOverlayProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
-  const imgRef = useRef<HTMLImageElement>(null)
+  const lightImgRef = useRef<HTMLImageElement>(null)
+  const darkImgRef = useRef<HTMLImageElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const [mounted, setMounted] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -88,9 +96,36 @@ export function DiagramOverlay({
     []
   )
 
+  const fitToImage = useCallback(
+    (img: HTMLImageElement): void => {
+      const natural = {
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+      }
+      const sized = expandedSvgPixelSize(natural)
+      setSvgRenderedSize({ width: sized.renderWidth, height: sized.renderHeight })
+      requestAnimationFrame(() => {
+        const { initial, fitAll } = computeOverlayScales(
+          sized.renderWidth,
+          sized.renderHeight
+        )
+        fitAllRef.current = fitAll
+        setScale(initial)
+        setTranslate({ x: 0, y: 0 })
+      })
+    },
+    [computeOverlayScales]
+  )
+
+  const fitVisibleImage = useCallback((): void => {
+    const img = pickThemeImg(lightImgRef.current, darkImgRef.current)
+    if (img && img.naturalWidth > 0) fitToImage(img)
+  }, [fitToImage])
+
   useEffect(() => {
     if (!open) return
     setSvgRenderedSize(null)
+    setError(null)
     const t = window.setTimeout(() => closeRef.current?.focus(), 0)
     return () => window.clearTimeout(t)
   }, [open])
@@ -115,35 +150,22 @@ export function DiagramOverlay({
     wasOpenRef.current = open
   }, [open, returnFocusRef])
 
-  const fitToImage = useCallback(
-    (img: HTMLImageElement): void => {
-      const natural = {
-        width: img.naturalWidth,
-        height: img.naturalHeight,
-      }
-      const sized = expandedSvgPixelSize(natural)
-      setSvgRenderedSize({ width: sized.renderWidth, height: sized.renderHeight })
-      requestAnimationFrame(() => {
-        const { initial, fitAll } = computeOverlayScales(
-          sized.renderWidth,
-          sized.renderHeight
-        )
-        fitAllRef.current = fitAll
-        setScale(initial)
-        setTranslate({ x: 0, y: 0 })
-      })
-    },
-    [computeOverlayScales]
-  )
-
   useEffect(() => {
     if (!open) return
-    setError(null)
-    const img = imgRef.current
-    if (img?.complete && img.naturalWidth > 0) {
-      fitToImage(img)
+    fitVisibleImage()
+  }, [open, name, fitVisibleImage])
+
+  const onImgLoad = (which: 'light' | 'dark') => (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const el = e.currentTarget
+    const active = pickThemeImg(lightImgRef.current, darkImgRef.current)
+    if (active === el && el.naturalWidth > 0) {
+      fitToImage(el)
+    } else if (which === 'light' && !document.documentElement.classList.contains('dark')) {
+      fitToImage(el)
+    } else if (which === 'dark' && document.documentElement.classList.contains('dark')) {
+      fitToImage(el)
     }
-  }, [open, name, isDark, fitToImage])
+  }
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0) return
@@ -228,6 +250,12 @@ export function DiagramOverlay({
     dragRef.current = null
     pinchRef.current = null
   }
+
+  const srcLight = diagramPublicPath(name, false)
+  const srcDark = diagramPublicPath(name, true)
+  const imgStyle = svgRenderedSize
+    ? { width: svgRenderedSize.width, height: svgRenderedSize.height }
+    : undefined
 
   if (!mounted || !open) return null
 
@@ -326,24 +354,27 @@ export function DiagramOverlay({
                 }}
               >
                 <img
-                  ref={imgRef}
-                  src={diagramPublicPath(name, isDark)}
+                  ref={lightImgRef}
+                  src={srcLight}
                   alt={alt}
                   title={title ?? alt}
                   draggable={false}
-                  className="pointer-events-none max-w-none block"
-                  style={
-                    svgRenderedSize
-                      ? {
-                          width: svgRenderedSize.width,
-                          height: svgRenderedSize.height,
-                        }
-                      : undefined
-                  }
-                  onLoad={(e) => {
-                    const el = e.currentTarget
-                    if (el.naturalWidth > 0) fitToImage(el)
-                  }}
+                  data-diagram-theme="light"
+                  className="pointer-events-none block max-w-none dark:hidden"
+                  style={imgStyle}
+                  onLoad={onImgLoad('light')}
+                  onError={() => setError('Failed to load diagram')}
+                />
+                <img
+                  ref={darkImgRef}
+                  src={srcDark}
+                  alt={alt}
+                  title={title ?? alt}
+                  draggable={false}
+                  data-diagram-theme="dark"
+                  className="pointer-events-none hidden max-w-none dark:block"
+                  style={imgStyle}
+                  onLoad={onImgLoad('dark')}
                   onError={() => setError('Failed to load diagram')}
                 />
               </div>

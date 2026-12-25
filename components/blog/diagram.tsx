@@ -2,13 +2,9 @@
 
 import { Maximize2 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { useTheme } from 'next-themes'
 import { DiagramOverlay } from '@/components/blog/diagram-overlay'
-import {
-  diagramInlineMinWidth,
-  diagramNeedsInlineScroll,
-} from '@/lib/diagram/config'
 import { diagramPublicPath } from '@/lib/diagram/apply-svg'
+import { diagramUsesWideInline } from '@/lib/diagram/config'
 import { cn } from '@/lib/utils'
 
 export type DiagramProps = {
@@ -19,68 +15,69 @@ export type DiagramProps = {
   className?: string
 }
 
+const diagramImgClass = 'mx-auto h-auto w-full max-w-full object-contain'
+
 export function Diagram({ name, alt, title, className }: DiagramProps) {
   const expandRef = useRef<HTMLButtonElement>(null)
-  const { resolvedTheme } = useTheme()
   const [expanded, setExpanded] = useState(false)
-  const [imgOk, setImgOk] = useState(true)
 
-  const isDark = resolvedTheme === 'dark'
-  const src = diagramPublicPath(name, isDark)
-  const scroll = diagramNeedsInlineScroll(name)
-  const minWidth = diagramInlineMinWidth(name)
+  const srcLight = diagramPublicPath(name, false)
+  const srcDark = diagramPublicPath(name, true)
+  const wideInline = diagramUsesWideInline(name)
 
   return (
     <>
       <div
         className={cn(
-          'diagram-root relative mb-6 rounded-lg border border-notebook-divider bg-foreground/[0.03] p-4',
-          scroll ? 'overflow-x-auto' : 'overflow-x-hidden',
+          wideInline &&
+            'relative left-1/2 mb-6 w-[min(96vw,72rem)] max-w-none -translate-x-1/2',
+          !wideInline && 'mb-6'
+        )}
+      >
+      <div
+        className={cn(
+          'diagram-root relative overflow-x-hidden rounded-lg border border-notebook-divider bg-foreground/[0.03] p-4',
           className
         )}
       >
-        {scroll ? (
-          <p className="mb-2 font-mono text-[11px] text-muted md:text-meta">
-            Wide diagram — scroll horizontally or tap enlarge
-          </p>
-        ) : null}
-        {/* Isolated from prose/Tailwind SVG rules — rasterized vector via img */}
+        {/* Theme via html.dark (next-themes), not resolvedTheme — avoids hydration sticking on light */}
         <img
-          src={src}
+          src={srcLight}
           alt={alt}
           title={title ?? alt}
           decoding="async"
           loading="eager"
-          onError={() => setImgOk(false)}
-          className={cn(
-            'mx-auto h-auto',
-            scroll
-              ? 'w-auto max-w-none'
-              : 'w-full max-w-full object-contain'
-          )}
-          style={minWidth ? { minWidth: `${minWidth}px` } : undefined}
+          data-diagram-theme="light"
+          className={cn(diagramImgClass, 'dark:hidden')}
         />
-        {imgOk ? (
-          <button
-            ref={expandRef}
-            type="button"
-            className={cn(
-              'absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-sm',
-              'border border-grid/80 bg-panel/95 text-muted shadow-sm backdrop-blur-sm',
-              'opacity-90 transition hover:border-neon/50 hover:text-neon',
-              'focus:outline-none focus-visible:ring-2 focus-visible:ring-neon focus-visible:ring-offset-2 focus-visible:ring-offset-panel'
-            )}
-            aria-label="Enlarge diagram to fullscreen"
-            title="Enlarge diagram"
-            onClick={() => setExpanded(true)}
-          >
-            <Maximize2 className="h-4 w-4" aria-hidden />
-          </button>
-        ) : null}
+        <img
+          src={srcDark}
+          alt={alt}
+          title={title ?? alt}
+          decoding="async"
+          loading="eager"
+          data-diagram-theme="dark"
+          className={cn(diagramImgClass, 'hidden dark:block')}
+        />
+        <button
+          ref={expandRef}
+          type="button"
+          className={cn(
+            'absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-sm',
+            'border border-grid/80 bg-panel/95 text-muted shadow-sm backdrop-blur-sm',
+            'opacity-90 transition hover:border-neon/50 hover:text-neon',
+            'focus:outline-none focus-visible:ring-2 focus-visible:ring-neon focus-visible:ring-offset-2 focus-visible:ring-offset-panel'
+          )}
+          aria-label="Enlarge diagram to fullscreen"
+          title="Enlarge diagram"
+          onClick={() => setExpanded(true)}
+        >
+          <Maximize2 className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
       </div>
       <DiagramOverlay
         name={name}
-        isDark={isDark}
         alt={alt}
         title={title}
         open={expanded}
