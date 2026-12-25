@@ -1,0 +1,64 @@
+# Reference architecture (ebpf-opentelemetry-shadow-mode)
+direction: down
+
+NODE: EACH LINUX NODE {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  APP: |Applications
+SDKs · APM agents · uninstrumented| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  EBPF: |eBPF agent
+DaemonSet / host agent| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  AG: |OTel Collector
+agent tier| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+
+  APP -> EBPF: kernel + library probes {
+    style.stroke-dash: 5
+  }
+  APP -> AG: SDK / APM telemetry
+  EBPF -> AG: OTLP
+}
+
+CORE: CENTRAL PLATFORM {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  GW: |OTel Collector
+gateway tier| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  BK: |Backends
+metrics · traces · APM| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  CMP: |Comparison layer
+shadow vs. existing| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+
+  GW -> BK
+  BK -> CMP
+}
+
+NODE.AG -> CORE.GW: OTLP
+
+WIN: |Windows hosts
+SDK / APM agents only| {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+}
+WIN -> CORE.GW: no eBPF agent {
+  style.stroke-dash: 5
+}

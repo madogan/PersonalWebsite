@@ -4,47 +4,49 @@ import { Maximize2, Minus, Plus, X } from 'lucide-react'
 import {
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
   type WheelEvent as ReactWheelEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { useTheme } from 'next-themes'
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock'
 import { useFocusTrap } from '@/hooks/use-focus-trap'
 import {
-  applyMermaidSvgToContainer,
-  renderMermaidSvg,
-} from '@/lib/mermaid/render-mermaid'
+  applyDiagramSvgToContainer,
+  diagramPublicPath,
+} from '@/lib/diagram/apply-svg'
 import { cn } from '@/lib/utils'
 
 const MIN_SCALE = 0.04
 const MAX_SCALE = 4
-/** Expanded Mermaid theme font (see render-mermaid expanded mode). */
-const MERMAID_EXPANDED_FONT_PX = 16
+/** Nominal D2 diagram font size (content/diagrams/_theme-*.d2). */
+const DIAGRAM_FONT_PX = 13
 const MIN_LABEL_PX = 10
 
-type MermaidDiagramOverlayProps = {
-  chart: string
+type DiagramOverlayProps = {
+  name: string
+  isDark: boolean
+  alt: string
+  title?: string
   open: boolean
   onClose: () => void
   returnFocusRef: React.RefObject<HTMLButtonElement | null>
 }
 
-export function MermaidDiagramOverlay({
-  chart,
+export function DiagramOverlay({
+  name,
+  isDark,
+  alt,
+  title,
   open,
   onClose,
   returnFocusRef,
-}: MermaidDiagramOverlayProps) {
-  const id = useId().replace(/:/g, '')
+}: DiagramOverlayProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
   const svgHostRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
-  const { resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [scale, setScale] = useState(1)
@@ -53,7 +55,6 @@ export function MermaidDiagramOverlay({
     null
   )
   const pinchRef = useRef<{ dist: number; scale: number } | null>(null)
-  const initialFitRef = useRef(1)
   const fitAllRef = useRef(1)
   const [svgRenderedSize, setSvgRenderedSize] = useState<{
     width: number
@@ -82,7 +83,7 @@ export function MermaidDiagramOverlay({
       const fitWidth = (rect.width - pad) / Math.max(renderWidth, 1)
       const fitHeight = (rect.height - pad) / Math.max(renderHeight, 1)
       const fitAll = clampScale(Math.min(fitWidth, fitHeight))
-      const minReadable = MIN_LABEL_PX / MERMAID_EXPANDED_FONT_PX
+      const minReadable = MIN_LABEL_PX / DIAGRAM_FONT_PX
       const initial = clampScale(Math.max(fitWidth, minReadable))
       return { initial, fitAll }
     },
@@ -117,34 +118,34 @@ export function MermaidDiagramOverlay({
   }, [open, returnFocusRef])
 
   useEffect(() => {
-    if (!open || !svgHostRef.current || !chart.trim()) return
+    if (!open || !svgHostRef.current) return
     let cancelled = false
     setError(null)
 
     void (async () => {
       try {
-        const isDark = resolvedTheme === 'dark'
-        const svg = await renderMermaidSvg(chart, id, isDark, 'expanded')
+        const path = diagramPublicPath(name, isDark)
+        const res = await fetch(path)
+        if (!res.ok) throw new Error(`Failed to load diagram (${res.status})`)
+        const svg = await res.text()
         if (cancelled || !svgHostRef.current) return
-        const metrics = applyMermaidSvgToContainer(
+        const metrics = applyDiagramSvgToContainer(
           svgHostRef.current,
           svg,
-          'expanded'
+          'expanded',
+          { alt, title: title ?? alt }
         )
         if (metrics) {
           setSvgRenderedSize({
             width: metrics.renderWidth,
             height: metrics.renderHeight,
           })
-          svgHostRef.current.dataset.renderWidth = String(metrics.renderWidth)
-          svgHostRef.current.dataset.renderHeight = String(metrics.renderHeight)
           requestAnimationFrame(() => {
             if (cancelled) return
             const { initial, fitAll } = computeOverlayScales(
               metrics.renderWidth,
               metrics.renderHeight
             )
-            initialFitRef.current = initial
             fitAllRef.current = fitAll
             setScale(initial)
             setTranslate({ x: 0, y: 0 })
@@ -160,7 +161,7 @@ export function MermaidDiagramOverlay({
     return () => {
       cancelled = true
     }
-  }, [chart, id, open, resolvedTheme, computeOverlayScales])
+  }, [name, isDark, alt, title, open, computeOverlayScales])
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0) return
@@ -336,15 +337,15 @@ export function MermaidDiagramOverlay({
           ) : (
             <div className="absolute inset-0 overflow-hidden">
               <div
-                className="absolute left-1/2 top-4 will-change-transform md:top-6"
+                className="absolute left-1/2 top-1/2 will-change-transform"
                 style={{
-                  transform: `translate(calc(-50% + ${translate.x}px), ${translate.y}px) scale(${scale})`,
-                  transformOrigin: 'top center',
+                  transform: `translate(calc(-50% + ${translate.x}px), calc(-50% + ${translate.y}px)) scale(${scale})`,
+                  transformOrigin: 'center center',
                 }}
               >
                 <div
                   ref={svgHostRef}
-                  className="inline-block text-foreground [&_svg]:block [&_svg]:text-foreground"
+                  className="inline-block text-foreground [&_svg]:pointer-events-none [&_svg]:block [&_svg]:text-foreground"
                 />
               </div>
             </div>

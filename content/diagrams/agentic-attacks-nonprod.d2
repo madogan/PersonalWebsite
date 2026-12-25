@@ -1,0 +1,109 @@
+# Joint resilience framework (agentic-attacks-nonprod)
+direction: down
+
+U: |Caller
+developer · CI · reviewer · agent| {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+}
+ANON: |Anonymous or
+revoked caller| {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+}
+INV: |Asset inventory
+domains
+default
+routes
+previews
+APIs| {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+}
+EDGE: |Identity-gated edge
+authenticate + authorize| {
+  shape: diamond
+  style.fill: ${color-bg}
+  style.stroke: ${color-neon}
+}
+BLOCK: |Blocked before
+application code| {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+}
+PROXY: |Boundary proxy
+validates identity assertion| {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+}
+
+API: API TOKEN CONTROLS {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  TOK: |Short-lived, scoped tokens| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  RL: |Token- and session-scoped
+rate limits| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  REV: |Repeated trigger →
+automatic revocation| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  TOK -> RL
+  RL -> REV
+}
+
+NP: NON-PRODUCTION {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  NP_HDR: |NON-PRODUCTION
+no public ingress| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  STG: Staging · test · QA {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  PRV: |PR preview environments
+random, expiring URLs| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  DATA: Masked or synthetic data {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  NP_HDR -> STG
+  NP_HDR -> PRV
+  STG -> DATA
+  PRV -> DATA
+}
+
+OBS: |Shared observability
+enumeration · 4xx patterns · token volume| {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+}
+
+U -> EDGE
+ANON -> EDGE
+INV -> EDGE: feeds {
+  style.stroke-dash: 5
+}
+EDGE -> BLOCK: denied
+EDGE -> PROXY: allowed
+PROXY -> NP.NP_HDR
+PROXY -> API.TOK: API calls carry tokens {
+  style.stroke-dash: 5
+}
+OBS -> API.REV: alerts {
+  style.stroke-dash: 5
+}

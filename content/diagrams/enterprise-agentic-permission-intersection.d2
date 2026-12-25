@@ -1,0 +1,99 @@
+# Permission intersection (enterprise-agentic-ai-reference-architecture)
+direction: right
+
+ID: IDENTITY & REQUEST {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  CR: |AI Client / Agent Runtime
+Verified User + Agent
+Action, Target & Session
+(Never extracted from LLM text)| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+}
+
+GW: |Gateway
+LLM: model call
+MCP: tool call
+Carries request & decision| {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+}
+
+CLS: CLASSIFICATION {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  AS: |Approval Service
+Determines risk: T0–T3
+Routes decisions & results
+Returns deny / missing approval| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+}
+
+POL: POLICY ENGINE {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  PE: |User + Agent Authorization
+Action, Target & Scopes
+Allow · Deny · Additional Approval
+(T3: evaluated after valid ITSM check)| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+}
+
+TGT: |Target Resource / Execution
+Target ACL check after allow & approvals
+Result returns along call path| {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+}
+
+T3BOX: T3: CENTRAL ITSM APPROVAL CONTROL {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  AST3: |Approval Service
+ITSM + Context Verification
+Gateway enforces decision| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  ITSM: |ITSM Approval Record
+Current approval, ref & scope
+Deny / missing / unreachable: STOP| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  NOAPP: |If No Approval: Return to User
+User or agent opens linked ITSM ticket.
+Wait for required approval chain.| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  RETRIG: |Re-trigger After Approval
+Same context & approval re-verified.| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+
+  AST3 <-> ITSM: query / status
+  ITSM -> NOAPP: approval missing
+  NOAPP -> RETRIG
+}
+
+ID.CR <-> GW: request / result
+GW <-> CLS.AS: decision / result
+CLS.AS <-> POL.PE: T0–T2 / T3 approved
+CLS.AS <-> TGT: allow / result or error
+CLS.AS -> T3BOX.AST3: T3: central ITSM check
+T3BOX.AST3 -> CLS.AS: approval / check result
+T3BOX.RETRIG -> GW: re-trigger: gateway repeats central checks {
+  style.stroke-dash: 5
+}

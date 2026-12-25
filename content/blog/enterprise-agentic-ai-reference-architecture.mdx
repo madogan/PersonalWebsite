@@ -42,69 +42,11 @@ Rather than letting an agent talk directly to models, knowledge stores, and oper
 4. **Endpoints & Target Systems Plane:** Approved enterprise LLM services, isolated MCP servers, and downstream targets (compute, directory, network, mail, management platforms) enforcing native ACLs.
 5. **Cross-Cutting Audit & Security Plane:** Tamper-evident central logging/tracing (correlation IDs + T3 audit references), SIEM/SOC anomaly detection, vault-backed service identities, and a kill switch to halt an agent, tool, or model route on risk.
 
-```mermaid
-flowchart TB
-    subgraph HC["HUMAN & CLIENT PLANE"]
-        HR["Human Roles<br/>Requester · Operations"] -->|request| AIC["Enterprise AI Client<br/>Request · Response · Approval Status"]
-    end
-
-    subgraph AP["AGENT PLANE"]
-        AG["Agent<br/>Executes task · Guardrails applied"] <-->|context| AR["Agent Runtime<br/>Agents · Prompts · Guardrails · MCP · Publishing"]
-        AR <-->|after allow| DS["Data Sources<br/>Session history · Agent memory<br/>Corporate KB · Allowlisted web<br/>(Runtime data layer: ACL / scope / retention)"]
-    end
-
-    AIC -->|agent selection / context| AR
-
-    subgraph GW["GATEWAYS"]
-        LLMG["LLM Gateway<br/>Routes model calls;<br/>logs access & usage"]
-        MCPG["MCP Gateway<br/>Inspects tool calls;<br/>routes to approved MCPs"]
-    end
-
-    subgraph DR["DECISION / ROUTING"]
-        AS["Approval Service<br/>Classifies request T0–T3<br/>T0–T2: Policy + required approvals<br/>T3: Central ITSM + Policy check"]
-    end
-
-    subgraph PP["POLICY PLANE"]
-        PE["Policy Engine<br/>Allow · Deny · Additional Approval"]
-    end
-
-    subgraph T3C["T3 CENTRAL CONTROL"]
-        AST3["Approval Service (T3)<br/>ITSM + Operation Context<br/>Enforced by Gateway"] <--> ITSM["ITSM / Change Mgmt<br/>Approval Record"]
-    end
-
-    AG -->|model / tool call| GW
-    AR <-->|runtime access decision| AS
-    LLMG <-->|decision req / resp| AS
-    MCPG <-->|decision req / resp| AS
-    AS <--> PE
-    AS <--> AST3
-
-    subgraph EP["MODEL & TOOL ENDPOINTS"]
-        MOD["Approved Models<br/>Enterprise LLM services"]
-        MCPS["MCP Servers<br/>Execute allowed tools"]
-    end
-
-    subgraph TS["TARGET SYSTEMS"]
-        TGT["Operational Targets<br/>Compute · Identity · Network · Mail · Management"]
-    end
-
-    LLMG <-->|after allow| MOD
-    MCPG <-->|after allow| MCPS
-    MCPS <-->|scoped access| TGT
-
-    subgraph SEC["AUDIT & SECURITY (CROSS-CUTTING)"]
-        LOG["Central Log / Trace<br/>Request · Decision · Approval · Result<br/>Correlation ID · T3 Audit Ref · Tamper-evident"]
-        SIEM["SIEM / SOC<br/>Anomaly detection · Alerting"]
-        VAULT["Secret & Identity<br/>Service identities · Vault · Least privilege"]
-        KS["Kill Switch<br/>Halts agent, tool, or model route on risk"]
-    end
-
-    HC -.->|audit trail| SEC
-    AP -.->|audit trail| SEC
-    GW -.->|gateway call/response traces| SEC
-    PP -.->|audit trail| SEC
-    T3C -.->|audit trail| SEC
-```
+<Diagram
+  name="enterprise-agentic-ref-arch-main"
+  alt="Enterprise agentic AI reference architecture: human and client plane, agent plane, gateways, decision and policy planes, T3 central control, model and tool endpoints, target systems, and cross-cutting audit and security."
+  title="Enterprise agentic AI reference architecture"
+/>
 
 **Core invariant:** No agent reaches a model, knowledge base, or target system without traversing a central policy decision point.
 
@@ -148,44 +90,11 @@ An agent never inherits a user's admin rights, and a user cannot use an agent to
 
 `Allow ⟺ Human Permitted ∧ Agent Scope Permitted ∧ Policy Engine Allow ∧ Target ACL Allow (∧ T3 ITSM Valid)`
 
-```mermaid
-flowchart LR
-    subgraph ID["IDENTITY & REQUEST"]
-        CR["AI Client / Agent Runtime<br/>Verified User + Agent<br/>Action, Target & Session<br/>(Never extracted from LLM text)"]
-    end
-
-    GW["Gateway<br/>LLM: model call<br/>MCP: tool call<br/>Carries request & decision"]
-
-    subgraph CLS["CLASSIFICATION"]
-        AS["Approval Service<br/>Determines risk: T0–T3<br/>Routes decisions & results<br/>Returns deny / missing approval"]
-    end
-
-    subgraph POL["POLICY ENGINE"]
-        PE["User + Agent Authorization<br/>Action, Target & Scopes<br/>Allow · Deny · Additional Approval<br/>(T3: evaluated after valid ITSM check)"]
-    end
-
-    TGT["Target Resource / Execution<br/>Target ACL check after allow & approvals<br/>Result returns along call path"]
-
-    CR <-->|request / result| GW
-    GW <-->|decision / result| AS
-    AS <-->|T0–T2 / T3 approved| PE
-    AS <-->|allow / result or error| TGT
-
-    subgraph T3BOX["T3: CENTRAL ITSM APPROVAL CONTROL"]
-        AST3["Approval Service<br/>ITSM + Context Verification<br/>Gateway enforces decision"]
-        ITSM["ITSM Approval Record<br/>Current approval, ref & scope<br/>Deny / missing / unreachable: STOP"]
-        NOAPP["If No Approval: Return to User<br/>User or agent opens linked ITSM ticket.<br/>Wait for required approval chain."]
-        RETRIG["Re-trigger After Approval<br/>Same context & approval re-verified."]
-
-        AST3 <-->|query / status| ITSM
-        ITSM -->|approval missing| NOAPP
-        NOAPP --> RETRIG
-    end
-
-    AS -->|T3: central ITSM check| AST3
-    AST3 -->|approval / check result| AS
-    RETRIG -.->|re-trigger: gateway repeats central checks| GW
-```
+<Diagram
+  name="enterprise-agentic-permission-intersection"
+  alt="Permission intersection flow: identity and request, gateway, approval service classification, policy engine, target execution, and T3 central ITSM approval control with re-trigger path."
+  title="Permission intersection and T3 ITSM approval"
+/>
 
 **Key identity rules:**
 - **Dual-path enforcement:** Context/KB retrieval traverses the Agent Runtime data layer; operational tools traverse the MCP Gateway. Both enforce Approval Service + Policy Engine + target ACLs.

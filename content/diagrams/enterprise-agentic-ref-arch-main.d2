@@ -1,0 +1,186 @@
+# Enterprise agentic reference architecture — overview
+direction: down
+
+HC: HUMAN & CLIENT PLANE {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  HR: |Human Roles
+Requester · Operations| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  AIC: |Enterprise AI Client
+Request · Response · Approval Status| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  HR -> AIC: request
+}
+
+AP: AGENT PLANE {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  AG: |Agent
+Executes task · Guardrails applied| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  AR: |Agent Runtime
+Agents · Prompts · Guardrails · MCP · Publishing| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  DS: |Data Sources
+Session history · Agent memory
+Corporate KB · Allowlisted web
+(Runtime data layer: ACL / scope / retention)| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  AG <-> AR
+  AR <-> DS: after allow
+}
+
+HC.AIC -> AP.AR: agent selection / context
+
+GW: GATEWAYS {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  LLMG: |LLM Gateway
+Routes model calls;
+logs access & usage| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  MCPG: |MCP Gateway
+Inspects tool calls;
+routes to approved MCPs| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+}
+
+DR: DECISION / ROUTING {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  AS: |Approval Service
+Classifies request T0–T3
+T0–T2: Policy + required approvals
+T3: Central ITSM + Policy check| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+}
+
+PP: POLICY PLANE {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  PE: |Policy Engine
+Allow · Deny · Additional Approval| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+}
+
+T3C: T3 CENTRAL CONTROL {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  AST3: |Approval Service (T3)
+ITSM + Operation Context
+Enforced by Gateway| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  ITSM: ITSM / Change Mgmt\nApproval Record {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  AST3 <-> ITSM
+}
+
+EP: MODEL & TOOL ENDPOINTS {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  MOD: |Approved Models
+Enterprise LLM services| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  MCPS: |MCP Servers
+Execute allowed tools| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+}
+
+TS: TARGET SYSTEMS {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  TGT: |Operational Targets
+Compute · Identity · Network · Mail · Management| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+}
+
+SEC: AUDIT & SECURITY (CROSS-CUTTING) {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+
+  LOG: |Central Log / Trace
+Request · Decision · Approval · Result
+Correlation ID · T3 Audit Ref · Tamper-evident| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  SIEM: |SIEM / SOC
+Anomaly detection · Alerting| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  VAULT: |Secret & Identity
+Service identities · Vault · Least privilege| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+  KS: |Kill Switch
+Halts agent, tool, or model route on risk| {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+  }
+}
+
+AP.AG -> GW.LLMG: model / tool call
+AP.AG -> GW.MCPG: model / tool call
+AP.AR <-> DR.AS: runtime access decision
+GW.LLMG <-> DR.AS: decision req / resp
+GW.MCPG <-> DR.AS: decision req / resp
+DR.AS <-> PP.PE
+DR.AS <-> T3C.AST3
+GW.LLMG <-> EP.MOD: after allow
+GW.MCPG <-> EP.MCPS: after allow
+EP.MCPS <-> TS.TGT: scoped access
+
+HC -> SEC: audit trail {
+  style.stroke-dash: 5
+}
+AP -> SEC: audit trail {
+  style.stroke-dash: 5
+}
+GW -> SEC: gateway call/response traces {
+  style.stroke-dash: 5
+}
+PP -> SEC: audit trail {
+  style.stroke-dash: 5
+}
+T3C -> SEC: audit trail {
+  style.stroke-dash: 5
+}

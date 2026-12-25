@@ -160,7 +160,7 @@
     @apply max-w-blog-prose;
   }
 
-  .blog-article-shell .prose-terminal :where(pre, table, .mermaid-diagram-root) {
+  .blog-article-shell .prose-terminal :where(pre, table, .diagram-root) {
     @apply max-w-full;
   }
 
