@@ -1,0 +1,207 @@
+---
+title: 'When Agents Change the Attack Surface: A Joint SRE and Security Resilience Framework for Non-Production Environments and APIs'
+description: >-
+  Cloudflare reports a 3,000% rise in incident response calls since 1 December 2026, with agentic attacks aimed at staging, test, and preview environments. Why non-production and API tokens are now first-class SRE reliability concerns, and a joint SRE and security framework.
+date: '2026-12-25'
+tags:
+  - SRE
+  - Security
+  - AIOps
+  - Non-Production
+  - API Security
+  - Platform Engineering
+locale: en
+---
+
+
+## 1. The Surge, and Where It Lands
+
+On 22 December 2026, Cloudflare published ["Lessons from the front lines: Defending against AI-powered cyber attacks"](https://blog.cloudflare.com/defending-against-ai-powered-cyber-attacks/). Its incident response unit reports a 3,000% increase in incident response calls since 1 December. By early December, Cloudflare observed multiple threat actors using agentic offensive frameworks (AOFs) to accelerate their campaigns, including nation-states compromising government targets.
+
+The interesting part for reliability engineers is not the headline number. It is where the attacks land. Cloudflare lists three shifts:
+
+- Threat actors are focusing on **staging, development, test, and quality assurance sites**.
+- **Credentials stolen in bulk** are tipping the balance toward attackers, and AOFs turn routine error messages into detailed attack guides.
+- Web application attacks are moving **away from SQL injection and toward business logic flaws**.
+
+Non-production environments and API credentials have traditionally been treated as security hygiene, owned by a security team and reviewed before a release. That division no longer holds. A staging environment that leaks cloned production data, or a read-only token that quietly drains an API, is an availability, data-protection, and incident-response problem at the same time. This post argues that non-production exposure and API token management belong on the SRE agenda, and proposes a vendor-neutral framework that SRE and security can operate together.
+
+---
+
+## 2. What Cloudflare Observed
+
+### Non-production as the side door
+
+Cloudflare reports that attackers target domains, subdomains, and IP ranges that lack edge defenses. These are almost always non-production environments, which lack the strict monitoring, patching, or access controls of production, yet frequently contain production code, credentials, or cloned data. User acceptance testing portals, public pull-request preview URLs, default routes, and forgotten regional APIs have become prime targets for large-scale data exfiltration.
+
+The post walks through one anonymized compromise in four phases:
+
+1. **The front door holds (3.5 hours).** The attacker tried common weaknesses first: SQL injection, secret files, source maps, and around 100 debug paths, some with user agents literally named "recon". The perimeter held.
+2. **Pull-request previews (6 hours).** Every pull request had its own public preview URL, numbered in order (`pr-1`, `pr-2`, and so on), which made enumeration trivial for an automated framework. The previews contained more than 4,200 compressed test reports (about 200 MB) and internal SDK documentation.
+3. **The unprotected twin (5 hours).** The application was also reachable at its default platform address, while only the custom domain had the organization's protections in front of it. The attacker requested the same session object from both, received responses of identical size, and scraped user sessions without authentication.
+4. **Inside the account (10 hours).** Less than five hours later, the attacker returned with a valid API token. Despite hitting rate limits, the access was never revoked, and the attacker spent ten hours inside the account attempting to validate usernames, passwords, and tokens.
+
+Cloudflare's conclusion is direct: non-production systems need production-level security or, better yet, an identity-gated edge.
+
+### Error messages as attack guides
+
+Cloudflare describes how the error messages developers have used for decades to debug code have become instructions for AI agents. Agents use each status update, debug message, and error as a map to adapt their payloads. In one observed loop, a request blocked with a redirect was repeated one second later through a serverless relay to mask its origin. In another, a request identifying itself as a Python script was blocked, and five seconds later the same path came back claiming to be a browser. In a third, spread across 35 rotating Tor exit IPs, the attacker worked through a password-update endpoint's errors one at a time (unsupported media type, then bad request, then an internal server error) until the request was accepted.
+
+### Stolen credentials and slow exfiltration
+
+With billions of compromised credentials circulating, agentic tools can iterate quickly through large credential lists. In one case, Cloudflare observed a single read-only token exfiltrate more than 28 GB of data in roughly 10 hours. The attack would have unfolded much faster without a rate limit, but the rate limit alone did not stop it.
+
+### Business logic over SQL injection
+
+Cloudflare states that SQL injection is no longer today's most effective web application attack. Attackers using AOFs are abusing business logic flaws, cross-site request forgery (CSRF), token validation issues, and MFA bypasses at rates never seen before, and these are much harder to detect, analyze, and prevent. In one case study, an agent chained a CSRF token from a legacy endpoint, a partially authenticated login flow, and a legacy document endpoint with sequential identifiers to retrieve 7,156 distinct documents in 24 hours.
+
+---
+
+## 3. Why This Is an SRE Problem
+
+Security teams own threat detection and response. SRE owns reliability, operability, and the blast radius of change. The observations above sit exactly on the boundary.
+
+**Non-production is part of the production dependency graph.** Preview, staging, and test environments often share identity providers, artifact registries, CI credentials, and sometimes data stores with production. A compromise there is not contained by the label "non-prod". It can become a production incident through reused credentials or cloned data.
+
+**Exposure is created by delivery automation.** Preview environments are a feature of modern CI/CD: every pull request gets a URL. That automation also creates hostnames that nobody inventories, that outlive the pull request, and that are predictable enough to enumerate. The same applies to default platform addresses that exist alongside a protected custom domain. Reliability engineering already manages the lifecycle of deployments; it should manage the lifecycle of the environments those deployments create.
+
+**Tokens are a reliability control, not only a secret.** A token that cannot be revoked quickly, whose use is not attributed, or whose volume is not measured, turns a small leak into a long incident. In the reported account compromise, the valid token kept working for ten hours despite rate limiting. Detection without an automated revocation path leaves the incident running.
+
+**Verbose errors trade debuggability for attacker feedback.** Detailed errors help engineers during development, but they also give an adaptive agent a gradient to climb. Deciding what an error reveals to an unauthenticated caller is an operability decision as much as a security one.
+
+**Time favors whoever responds faster.** Cloudflare closes with the point that the future of defense depends on extending the time it takes an attacker to reach its objective. Every minute of delay favors the defender. That is the same logic SRE applies to detection and recovery time.
+
+---
+
+## 4. A Joint SRE and Security Resilience Framework
+
+The framework has six layers. Each layer names an owner split so that neither team assumes the other has covered it.
+
+```mermaid
+flowchart TD
+    U["Caller<br/>developer · CI · reviewer · agent"] --> EDGE{"Identity-gated edge<br/>authenticate + authorize"}
+    ANON["Anonymous or<br/>revoked caller"] --> EDGE
+    EDGE -- "denied" --> BLOCK["Blocked before<br/>application code"]
+    EDGE -- "allowed" --> PROXY["Boundary proxy<br/>validates identity assertion"]
+    subgraph NP["NON-PRODUCTION (no public ingress)"]
+        PROXY --> STG["Staging · test · QA"]
+        PROXY --> PRV["PR preview environments<br/>random, expiring URLs"]
+        STG --> DATA["Masked or synthetic data"]
+        PRV --> DATA
+    end
+    subgraph API["API TOKEN CONTROLS"]
+        TOK["Short-lived, scoped tokens"] --> RL["Token- and session-scoped<br/>rate limits"]
+        RL --> REV["Repeated trigger →<br/>automatic revocation"]
+    end
+    PROXY -. "API calls carry tokens" .-> TOK
+    INV["Asset inventory<br/>domains · default routes · previews · APIs"] -. "feeds" .-> EDGE
+    OBS["Shared observability<br/>enumeration · 4xx patterns · token volume"] -. "alerts" .-> REV
+```
+
+### 4.1 Inventory: know every door
+
+Cloudflare recommends a full inventory of every domain, subdomain, API endpoint, and public-facing server an organization controls, including shadow IT, legacy domains, and newly spun-up properties. It also notes that several customers asked for help during the past month after major attacks on domains they forgot, or did not realize, were not behind their CDN and traffic inspection.
+
+For SRE, the practical version is to generate the inventory from the systems that create environments, rather than from memory:
+
+- CI/CD and preview deployment systems, which know every preview URL they issued.
+- DNS zones and certificate transparency logs, which reveal hostnames nobody remembers.
+- Platform default addresses (provider-assigned hostnames) for every service that also has a custom domain.
+- API gateways, which list routes including regional or legacy versions.
+
+Each entry gets an owner, an environment label, an exposure status (public, identity-gated, private), and an expiry date if it is temporary.
+
+### 4.2 Identity-gated edge for non-production
+
+Cloudflare recommends placing an identity-aware access layer in front of internal applications, admin panels, and non-production environments, so that callers are authenticated and authorized before requests reach the application's HTTP interface. Its design has three parts, which generalize to any vendor:
+
+- **Gate access at the edge.** Anonymous, unauthorized, and revoked callers are blocked before they reach the application's login handler or pre-authentication code.
+- **Eliminate origin bypass.** Origins accept traffic only through the protected path, for example through an outbound tunnel or a strictly restricted origin connection, with no public ingress. Otherwise an attacker can go around the edge straight to the server.
+- **Validate identity at the boundary.** The tunnel client, reverse proxy, or the application itself validates the identity assertion on incoming requests, as defense in depth.
+
+Preview environments deserve special attention. Sequential, guessable preview URLs made enumeration trivial in the reported compromise. Unguessable names reduce discoverability, but they are not access control. Previews should sit behind the same identity gate, expire when the pull request closes, and avoid publishing build artifacts such as test reports or internal documentation at predictable paths.
+
+### 4.3 Production-grade data and credentials in non-production
+
+Because non-production environments frequently contain production code, credentials, or cloned data, the value of breaking in is often close to production. Two controls reduce that value:
+
+- Use masked or synthetic data in staging, test, and preview environments wherever the test objective allows it.
+- Never reuse production credentials or long-lived tokens in non-production. Issue separate, narrowly scoped credentials per environment, so a leak in test does not open production.
+
+### 4.4 Token lifecycle and token-scoped limits
+
+Cloudflare explains that traditional IP-based rate limits break down against agents that distribute requests across rotating proxies or Tor exit nodes, and that IP limits do little to stop a compromised credential operating at a steady pace. Its guidance is to key limits directly to the authentication token, API key, or session.
+
+A practical token policy for SRE and security together:
+
+- **Short-lived and scoped.** Prefer short-lived tokens with the minimum scope, and avoid long-lived read-only tokens that can still read everything.
+- **Limits keyed to identity.** Count requests per token, API key, or session on read-heavy, paginated, and export endpoints, with tighter thresholds than on general routes.
+- **Two windows.** Pair short-window burst limits with longer-window caps, to catch slow-and-steady exfiltration that stays under per-minute alarms.
+- **Tune before enforcing.** Run new limits in log mode against real traffic, or review high-percentile request rates, so legitimate batch jobs stay under the ceiling.
+- **Revoke automatically.** When a token-scoped rule fires repeatedly, trigger an automated alert and revoke the token. Rate limiting slows exfiltration; revocation ends it.
+
+### 4.5 Error hygiene without losing debuggability
+
+Errors are useful to engineers and to attackers. The balance is to keep detail where it is authenticated and internal, and reduce it where it is public:
+
+- Return generic error bodies to unauthenticated or external callers, and keep detailed diagnostics in logs and traces tied to a request ID.
+- Disable debug endpoints, source maps, and verbose framework error pages outside local development, and verify this in preview and staging as well as production.
+- Treat sequences of changing 4xx and 5xx responses from one client or one token as a signal, not as noise.
+
+### 4.6 Detection that follows behavior
+
+Signature-based controls struggle when an agent adapts within seconds. Cloudflare describes behavior-based detection that compares recent traffic with a zone's own baseline to catch anomalies and strategies not seen before. The general SRE practice is similar: baseline normal traffic per environment and per token, and alert on deviations such as sequential path enumeration, repeated requests for nonexistent preview hosts, sudden changes in client identity, or a single token reading far more data than its history.
+
+Log-only controls have a place during tuning, but Cloudflare warns that logging provides visibility without stopping exploitation or exfiltration. Once a control is tuned, enforcement should be active.
+
+---
+
+## 5. Ownership Split
+
+| Area | SRE | Security |
+| --- | --- | --- |
+| Environment inventory | Generate from CI/CD, DNS, gateways; track expiry | Review exposure; classify risk |
+| Identity-gated edge for non-prod | Operate the proxy, tunnel, and preview lifecycle | Define access policies and identity requirements |
+| Data and credentials in non-prod | Provide masking, synthetic data, per-environment secrets | Audit for production data and reused credentials |
+| API tokens | Implement issuance, rotation, revocation automation | Define scopes, lifetimes, and revocation triggers |
+| Rate limits | Tune thresholds from traffic baselines | Approve enforcement and abuse rules |
+| Error handling | Configure error responses and debug settings per environment | Review information disclosure |
+| Detection and response | Dashboards, alerts, runbooks, recovery | Threat analysis, incident coordination |
+
+The table is a starting point. The important property is that every row has both teams named, so non-production is not left between them.
+
+---
+
+## 6. Joint Readiness Checklist
+
+- [ ] Every domain, subdomain, preview URL, default platform address, and API endpoint is inventoried with an owner and exposure status.
+- [ ] Staging, test, QA, and preview environments sit behind an identity-gated edge.
+- [ ] Origins have no public ingress that bypasses the edge.
+- [ ] The identity assertion is validated at the proxy or application boundary.
+- [ ] Preview URLs are not sequentially enumerable, and previews expire when the pull request closes.
+- [ ] Test reports, source maps, and internal documentation are not published on preview URLs.
+- [ ] Non-production uses masked or synthetic data where possible.
+- [ ] No production credentials or long-lived tokens are reused in non-production.
+- [ ] API tokens are short-lived and scoped to the minimum required access.
+- [ ] Rate limits on data, pagination, and export endpoints are keyed to token, API key, or session.
+- [ ] Short-window and long-window limits are combined, and tuned in log mode before enforcement.
+- [ ] Repeated token-scoped limit triggers lead to automatic revocation.
+- [ ] External error responses are generic; details stay in internal logs and traces.
+- [ ] Debug endpoints and verbose errors are disabled in every internet-facing environment.
+- [ ] Baselines exist per environment and per token, with alerts on enumeration and abnormal read volume.
+- [ ] Tuned protective rules run in enforcement mode, not log-only.
+- [ ] A runbook covers revoking tokens and closing exposed non-production environments quickly.
+
+---
+
+## 7. Conclusion
+
+Agentic attacks change the economics of reconnaissance. What used to take a skilled person hours of manual probing can now be enumerated, adapted, and retried automatically, and the path of least resistance often runs through environments that were never meant to be public. Cloudflare's report shows preview URLs, default platform addresses, and valid tokens doing exactly that.
+
+For SRE, the response is not to take over security, but to treat non-production exposure and token lifecycle as reliability concerns: inventory what delivery automation creates, put identity in front of it, keep production data and credentials out of it, and make sure a misused token can be stopped automatically. Done jointly with security, these controls extend the time an attacker needs, and that time is what defenders have to work with.
+
+---
+
+## 8. References
+
+1. **Cloudflare — Lessons from the front lines: Defending against AI-powered cyber attacks (22 December 2026):** https://blog.cloudflare.com/defending-against-ai-powered-cyber-attacks/
