@@ -22,6 +22,27 @@ const MIN_SCALE = 0.04
 const MAX_SCALE = 4
 const DIAGRAM_FONT_PX = 15
 const MIN_LABEL_PX = 10
+/** Tailwind `sm` — match mobile overlay fit-on-open to narrow viewports. */
+const NARROW_VIEWPORT_MQ = '(max-width: 639px)'
+
+function isNarrowViewport(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.matchMedia(NARROW_VIEWPORT_MQ).matches
+}
+
+function viewportFitPadding(narrow: boolean): { padX: number; padY: number } {
+  if (typeof window === 'undefined') return { padX: 24, padY: 24 }
+  const style = getComputedStyle(document.documentElement)
+  const env = (name: string): number => Number.parseFloat(style.getPropertyValue(name)) || 0
+  const safeX =
+    env('env(safe-area-inset-left)') + env('env(safe-area-inset-right)')
+  const safeY =
+    env('env(safe-area-inset-top)') + env('env(safe-area-inset-bottom)')
+  if (narrow) {
+    return { padX: 12 + safeX, padY: 12 + safeY }
+  }
+  return { padX: 24, padY: 24 }
+}
 
 type DiagramOverlayProps = {
   name: string
@@ -85,15 +106,27 @@ export function DiagramOverlay({
       const vp = viewportRef.current
       if (!vp) return { initial: 1, fitAll: 1 }
       const rect = vp.getBoundingClientRect()
-      const pad = 24
-      const fitWidth = (rect.width - pad) / Math.max(renderWidth, 1)
-      const fitHeight = (rect.height - pad) / Math.max(renderHeight, 1)
+      const narrow = isNarrowViewport()
+      const { padX, padY } = viewportFitPadding(narrow)
+      const fitWidth = (rect.width - padX) / Math.max(renderWidth, 1)
+      const fitHeight = (rect.height - padY) / Math.max(renderHeight, 1)
       const fitAll = clampScale(Math.min(fitWidth, fitHeight))
       const minReadable = MIN_LABEL_PX / DIAGRAM_FONT_PX
       const initial = clampScale(Math.max(fitWidth, minReadable))
       return { initial, fitAll }
     },
     []
+  )
+
+  const applyOpenFit = useCallback(
+    (renderWidth: number, renderHeight: number): void => {
+      const { initial, fitAll } = computeOverlayScales(renderWidth, renderHeight)
+      fitAllRef.current = fitAll
+      const scale = isNarrowViewport() ? fitAll : initial
+      setScale(scale)
+      setTranslate({ x: 0, y: 0 })
+    },
+    [computeOverlayScales]
   )
 
   const fitToImage = useCallback(
@@ -105,16 +138,10 @@ export function DiagramOverlay({
       const sized = expandedSvgPixelSize(natural)
       setSvgRenderedSize({ width: sized.renderWidth, height: sized.renderHeight })
       requestAnimationFrame(() => {
-        const { initial, fitAll } = computeOverlayScales(
-          sized.renderWidth,
-          sized.renderHeight
-        )
-        fitAllRef.current = fitAll
-        setScale(initial)
-        setTranslate({ x: 0, y: 0 })
+        applyOpenFit(sized.renderWidth, sized.renderHeight)
       })
     },
-    [computeOverlayScales]
+    [applyOpenFit]
   )
 
   const fitVisibleImage = useCallback((): void => {
@@ -154,6 +181,41 @@ export function DiagramOverlay({
     if (!open) return
     fitVisibleImage()
   }, [open, name, fitVisibleImage])
+
+  useEffect(() => {
+    if (!open) return
+    const vp = viewportRef.current
+    if (!vp) return
+
+    const refitForViewport = (): void => {
+      const size = svgRenderedSize
+      if (!size) return
+      const { fitAll } = computeOverlayScales(size.width, size.height)
+      fitAllRef.current = fitAll
+      if (isNarrowViewport()) {
+        setScale(fitAll)
+        setTranslate({ x: 0, y: 0 })
+      }
+    }
+
+    const ro = new ResizeObserver(() => {
+      requestAnimationFrame(refitForViewport)
+    })
+    ro.observe(vp)
+
+    const mq = window.matchMedia(NARROW_VIEWPORT_MQ)
+    const onMq = (): void => {
+      requestAnimationFrame(refitForViewport)
+    }
+    mq.addEventListener('change', onMq)
+    window.visualViewport?.addEventListener('resize', onMq)
+
+    return () => {
+      ro.disconnect()
+      mq.removeEventListener('change', onMq)
+      window.visualViewport?.removeEventListener('resize', onMq)
+    }
+  }, [open, svgRenderedSize, computeOverlayScales])
 
   const onImgLoad = (which: 'light' | 'dark') => (e: React.SyntheticEvent<HTMLImageElement>) => {
     const el = e.currentTarget
