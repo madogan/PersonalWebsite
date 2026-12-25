@@ -1,59 +1,10 @@
-export type MermaidRenderMode = 'inline' | 'expanded'
+export type DiagramRenderMode = 'inline' | 'expanded'
 
-export type MermaidSvgMetrics = {
+export type DiagramSvgMetrics = {
   width: number
   height: number
-  /** CSS pixel size applied to the SVG element (expanded mode). */
   renderWidth: number
   renderHeight: number
-}
-
-export function mermaidThemeVariables(isDark: boolean) {
-  return {
-    primaryColor: isDark ? '#1a2332' : '#e8f4fc',
-    primaryTextColor: isDark ? '#e2e8f0' : '#0f172a',
-    primaryBorderColor: isDark ? '#22d3ee' : '#0891b2',
-    lineColor: isDark ? '#94a3b8' : '#475569',
-    secondaryColor: isDark ? '#0f172a' : '#f1f5f9',
-    tertiaryColor: isDark ? '#1e293b' : '#ffffff',
-    fontSize: '13px',
-  }
-}
-
-export function mermaidFlowchartConfig(mode: MermaidRenderMode) {
-  const base = {
-    htmlLabels: true,
-    curve: 'basis' as const,
-    padding: mode === 'expanded' ? 16 : 12,
-    nodeSpacing: mode === 'expanded' ? 42 : 28,
-    rankSpacing: mode === 'expanded' ? 52 : 36,
-  }
-  return base
-}
-
-export async function renderMermaidSvg(
-  chart: string,
-  id: string,
-  isDark: boolean,
-  mode: MermaidRenderMode
-): Promise<string> {
-  const mermaid = (await import('mermaid')).default
-  const neonTheme = mermaidThemeVariables(isDark)
-  if (mode === 'expanded') {
-    neonTheme.fontSize = '16px'
-  }
-
-  mermaid.initialize({
-    startOnLoad: false,
-    theme: 'base',
-    securityLevel: 'strict',
-    fontFamily: 'ui-sans-serif, system-ui, sans-serif',
-    themeVariables: neonTheme,
-    flowchart: mermaidFlowchartConfig(mode),
-  })
-
-  const { svg } = await mermaid.render(`mermaid-${id}-${mode}`, chart.trim())
-  return svg
 }
 
 function parseSvgNaturalSize(svgEl: SVGSVGElement): { width: number; height: number } {
@@ -75,7 +26,7 @@ function parseSvgNaturalSize(svgEl: SVGSVGElement): { width: number; height: num
   return { width: 800, height: 600 }
 }
 
-/** Expand diagram so nominal label size stays readable (>=14px effective at 1:1). */
+/** Expand diagram so nominal label size stays readable in fullscreen overlay. */
 export function expandedSvgPixelSize(natural: {
   width: number
   height: number
@@ -88,15 +39,22 @@ export function expandedSvgPixelSize(natural: {
   }
 }
 
-export function applyMermaidSvgToContainer(
+export function applyDiagramSvgToContainer(
   container: HTMLElement,
   svgMarkup: string,
-  mode: MermaidRenderMode
-): MermaidSvgMetrics | null {
+  mode: DiagramRenderMode,
+  options?: { alt?: string; title?: string }
+): DiagramSvgMetrics | null {
   container.innerHTML = svgMarkup
   const svgEl = container.querySelector('svg')
   if (!svgEl) return null
   svgEl.setAttribute('role', 'img')
+  if (options?.alt) svgEl.setAttribute('aria-label', options.alt)
+  if (options?.title) {
+    const titleEl = document.createElementNS('http://www.w3.org/2000/svg', 'title')
+    titleEl.textContent = options.title
+    svgEl.prepend(titleEl)
+  }
   svgEl.classList.add('h-auto')
 
   const natural = parseSvgNaturalSize(svgEl)
@@ -132,4 +90,9 @@ export function applyMermaidSvgToContainer(
     renderWidth: sized.renderWidth,
     renderHeight: sized.renderHeight,
   }
+}
+
+export function diagramPublicPath(name: string, isDark: boolean): string {
+  const theme = isDark ? 'dark' : 'light'
+  return `/diagrams/${name}-${theme}.svg`
 }

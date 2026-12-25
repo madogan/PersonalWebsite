@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.0] - 2026-12-25
+
+### Changed
+
+- Blog architecture figures: replace client-rendered Mermaid with pre-rendered **D2** (ELK layout) SVGs (`content/diagrams/`, `pnpm diagrams`, `<Diagram />` with light/dark theme swap). Removes the `mermaid` dependency.
+- D2 figures: fix multiline labels (block strings instead of mistaken code fences), embed Inter TTFs, Neon Girih dark fills, vertical ELK layouts for mobile readability, diamond-only decision nodes.
+- D2 delivery: quote-string labels (real SVG rects + line breaks), inline diagrams as dual `<img>` assets with Tailwind `dark:hidden` / `hidden dark:block` (aligned with `html.dark` / next-themes), fullscreen overlay theme pick via `document.documentElement.classList`. Enterprise main uses a wide prose breakout (`96vw` cap) at full column width—no horizontal scroll; vertical plane stacks with audit side flows. Agentic **Asset inventory** uses Markdown label (bold title, regular lines). Dark SVG canvas fill normalized to `#05090B`.
+
 ## [0.18.18] - 2026-12-25
 
 ### Added

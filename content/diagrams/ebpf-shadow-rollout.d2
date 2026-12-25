@@ -1,0 +1,55 @@
+# Shadow mode rollout (ebpf-opentelemetry-shadow-mode)
+direction: down
+
+A: "1 · Inventory\nservices, OS, kernels, TLS, owners" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+B: "2 · Deploy in shadow\nseparate prefix / dataset" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+C: "3 · Compare per service\nrate · errors · latency" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+D: {
+  shape: rectangle
+  label: "Acceptance criteria met\nand gaps explained?"
+  style.fill: ${color-bg}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  style.border-radius: 8
+}
+E: "Tune config, fix mapping,\nor keep existing agent" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+F: "4 · Cut over dashboards\nand alerts per service" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+G: "5 · Keep both for a\nbake period, then retire" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+
+A -> B
+B -> C
+C -> D
+D -> E: no {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}
+E -> C
+D -> F: yes {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}
+F -> G

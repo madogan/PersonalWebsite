@@ -1,0 +1,92 @@
+# Permission intersection (enterprise-agentic-ai-reference-architecture)
+direction: down
+
+ID: IDENTITY & REQUEST {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+
+  CR: "AI Client / Agent Runtime\nVerified User + Agent\nAction, Target & Session\n(Never extracted from LLM text)" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+}
+
+GW: "Gateway\nLLM: model call\nMCP: tool call\nCarries request & decision" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+
+CLS: CLASSIFICATION {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+
+  AS: "Approval Service\nDetermines risk: T0–T3\nRoutes decisions & results\nReturns deny / missing approval" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+}
+
+POL: POLICY ENGINE {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+
+  PE: "User + Agent Authorization\nAction, Target & Scopes\nAllow · Deny · Additional Approval\n(T3: evaluated after valid ITSM check)" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+}
+
+TGT: "Target Resource / Execution\nTarget ACL check after allow & approvals\nResult returns along call path" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+
+T3BOX: T3: CENTRAL ITSM APPROVAL CONTROL {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+
+  AST3: "Approval Service\nITSM + Context Verification\nGateway enforces decision" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  ITSM: "ITSM Approval Record\nCurrent approval, ref & scope\nDeny / missing / unreachable: STOP" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  NOAPP: "If No Approval: Return to User\nUser or agent opens linked ITSM ticket.\nWait for required approval chain." {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  RETRIG: "Re-trigger After Approval\nSame context & approval re-verified." {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+
+  AST3 <-> ITSM: query / status
+  ITSM -> NOAPP: approval missing
+  NOAPP -> RETRIG
+}
+
+ID.CR <-> GW: request / result
+GW <-> CLS.AS: decision / result
+CLS.AS <-> POL.PE: T0–T2 / T3 approved
+CLS.AS <-> TGT: allow / result or error
+CLS.AS -> T3BOX.AST3: T3: central ITSM check
+T3BOX.AST3 -> CLS.AS: approval / check result
+T3BOX.RETRIG -> GW: re-trigger: gateway repeats central checks {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}

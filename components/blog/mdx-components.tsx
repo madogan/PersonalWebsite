@@ -1,30 +1,6 @@
-import { isValidElement, type ReactNode } from 'react'
-import { MermaidDiagram } from '@/components/blog/mermaid-diagram'
+import type { ComponentType } from 'react'
+import { Diagram } from '@/components/blog/diagram'
 import { cn } from '@/lib/utils'
-
-function getMermaidChartFromPre(children: ReactNode): string | null {
-  if (!isValidElement(children)) {
-    return null
-  }
-
-  const codeProps = children.props as { className?: string; children?: ReactNode }
-  const codeClass = typeof codeProps.className === 'string' ? codeProps.className : ''
-  if (!codeClass.includes('language-mermaid') && !codeClass.includes('mermaid')) {
-    return null
-  }
-
-  const inner = codeProps.children
-  if (typeof inner === 'string') {
-    return inner
-  }
-  if (Array.isArray(inner)) {
-    return inner.map((part) => (typeof part === 'string' ? part : String(part))).join('')
-  }
-  if (inner != null) {
-    return String(inner)
-  }
-  return null
-}
 
 type MdxProps = {
   className?: string
@@ -140,13 +116,7 @@ export function useMDXComponents(components: MdxComponentsMap): MdxComponentsMap
         {...props}
       />
     ),
-    pre: ({ className, children, ...props }) => {
-      const mermaidChart = getMermaidChartFromPre(children)
-      if (mermaidChart !== null) {
-        return <MermaidDiagram chart={mermaidChart} />
-      }
-
-      return (
+    pre: ({ className, children, ...props }) => (
         <pre
           className={cn(
             'mb-4 overflow-x-auto rounded-lg bg-foreground/5 p-4',
@@ -157,8 +127,8 @@ export function useMDXComponents(components: MdxComponentsMap): MdxComponentsMap
         >
           {children}
         </pre>
-      )
-    },
+    ),
+    Diagram: Diagram as ComponentType<MdxProps>,
     table: ({ className, ...props }) => (
       <div className="mb-6 overflow-x-auto">
         <table

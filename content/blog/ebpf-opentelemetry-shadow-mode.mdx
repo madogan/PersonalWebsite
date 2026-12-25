@@ -30,26 +30,11 @@ The tempting move is to treat eBPF as a drop-in replacement for existing instrum
 
 A practical layout keeps three responsibilities separate: capture on the node, local forwarding, and central processing.
 
-```mermaid
-flowchart TD
-    subgraph NODE["EACH LINUX NODE"]
-        APP["Applications<br/>SDKs · APM agents · uninstrumented"]
-        EBPF["eBPF agent<br/>DaemonSet / host agent"]
-        AG["OTel Collector<br/>agent tier"]
-        APP -. "kernel + library probes" .-> EBPF
-        APP -- "SDK / APM telemetry" --> AG
-        EBPF -- "OTLP" --> AG
-    end
-    subgraph CORE["CENTRAL PLATFORM"]
-        GW["OTel Collector<br/>gateway tier"]
-        BK["Backends<br/>metrics · traces · APM"]
-        CMP["Comparison layer<br/>shadow vs. existing"]
-    end
-    AG -- "OTLP" --> GW
-    GW --> BK
-    BK --> CMP
-    WIN["Windows hosts<br/>SDK / APM agents only"] -. "no eBPF agent" .-> GW
-```
+<Diagram
+  name="ebpf-shadow-architecture"
+  alt="eBPF and OpenTelemetry shadow mode reference architecture: Linux node capture and agent-tier collector, central gateway and backends with comparison layer, and Windows hosts path without eBPF."
+  title="eBPF shadow mode reference architecture"
+/>
 
 **Node-level eBPF agent.** On Kubernetes this is typically a DaemonSet with host network and host PID access so it can see every process and packet on the node. On Linux VMs it runs as a host service. It discovers processes, attaches probes, and exports OTLP.
 
@@ -67,16 +52,11 @@ flowchart TD
 
 Shadow mode means the eBPF stream is collected, stored, and analyzed, but nothing operational depends on it yet. Dashboards, alerts, SLOs, and on-call workflows continue to use the existing source of truth. Last9's alpha sensor describes the same idea in product terms: run it with a separate metric prefix to compare with current numbers, then cut over, and optionally skip processes that already send OpenTelemetry traces.
 
-```mermaid
-flowchart TD
-    A["1 · Inventory<br/>services, OS, kernels, TLS, owners"] --> B["2 · Deploy in shadow<br/>separate prefix / dataset"]
-    B --> C["3 · Compare per service<br/>rate · errors · latency"]
-    C --> D{"Acceptance criteria met<br/>and gaps explained?"}
-    D -- "no" --> E["Tune config, fix mapping,<br/>or keep existing agent"]
-    E --> C
-    D -- "yes" --> F["4 · Cut over dashboards<br/>and alerts per service"]
-    F --> G["5 · Keep both for a<br/>bake period, then retire"]
-```
+<Diagram
+  name="ebpf-shadow-rollout"
+  alt="Shadow mode rollout workflow: inventory, shadow deploy, per-service comparison, acceptance decision, tuning loop, cutover, and bake period before retiring existing instrumentation."
+  title="Shadow mode rollout workflow"
+/>
 
 ### What to compare
 

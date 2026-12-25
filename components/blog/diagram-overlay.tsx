@@ -4,47 +4,55 @@ import { Maximize2, Minus, Plus, X } from 'lucide-react'
 import {
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
   type WheelEvent as ReactWheelEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { useTheme } from 'next-themes'
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock'
 import { useFocusTrap } from '@/hooks/use-focus-trap'
 import {
-  applyMermaidSvgToContainer,
-  renderMermaidSvg,
-} from '@/lib/mermaid/render-mermaid'
+  diagramPublicPath,
+  expandedSvgPixelSize,
+} from '@/lib/diagram/apply-svg'
 import { cn } from '@/lib/utils'
 
 const MIN_SCALE = 0.04
 const MAX_SCALE = 4
-/** Expanded Mermaid theme font (see render-mermaid expanded mode). */
-const MERMAID_EXPANDED_FONT_PX = 16
+const DIAGRAM_FONT_PX = 15
 const MIN_LABEL_PX = 10
 
-type MermaidDiagramOverlayProps = {
-  chart: string
+type DiagramOverlayProps = {
+  name: string
+  alt: string
+  title?: string
   open: boolean
   onClose: () => void
   returnFocusRef: React.RefObject<HTMLButtonElement | null>
 }
 
-export function MermaidDiagramOverlay({
-  chart,
+function pickThemeImg(
+  light: HTMLImageElement | null,
+  dark: HTMLImageElement | null
+): HTMLImageElement | null {
+  if (typeof document === 'undefined') return light
+  return document.documentElement.classList.contains('dark') ? dark : light
+}
+
+export function DiagramOverlay({
+  name,
+  alt,
+  title,
   open,
   onClose,
   returnFocusRef,
-}: MermaidDiagramOverlayProps) {
-  const id = useId().replace(/:/g, '')
+}: DiagramOverlayProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
-  const svgHostRef = useRef<HTMLDivElement>(null)
+  const lightImgRef = useRef<HTMLImageElement>(null)
+  const darkImgRef = useRef<HTMLImageElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
-  const { resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [scale, setScale] = useState(1)
@@ -53,7 +61,6 @@ export function MermaidDiagramOverlay({
     null
   )
   const pinchRef = useRef<{ dist: number; scale: number } | null>(null)
-  const initialFitRef = useRef(1)
   const fitAllRef = useRef(1)
   const [svgRenderedSize, setSvgRenderedSize] = useState<{
     width: number
@@ -82,16 +89,43 @@ export function MermaidDiagramOverlay({
       const fitWidth = (rect.width - pad) / Math.max(renderWidth, 1)
       const fitHeight = (rect.height - pad) / Math.max(renderHeight, 1)
       const fitAll = clampScale(Math.min(fitWidth, fitHeight))
-      const minReadable = MIN_LABEL_PX / MERMAID_EXPANDED_FONT_PX
+      const minReadable = MIN_LABEL_PX / DIAGRAM_FONT_PX
       const initial = clampScale(Math.max(fitWidth, minReadable))
       return { initial, fitAll }
     },
     []
   )
 
+  const fitToImage = useCallback(
+    (img: HTMLImageElement): void => {
+      const natural = {
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+      }
+      const sized = expandedSvgPixelSize(natural)
+      setSvgRenderedSize({ width: sized.renderWidth, height: sized.renderHeight })
+      requestAnimationFrame(() => {
+        const { initial, fitAll } = computeOverlayScales(
+          sized.renderWidth,
+          sized.renderHeight
+        )
+        fitAllRef.current = fitAll
+        setScale(initial)
+        setTranslate({ x: 0, y: 0 })
+      })
+    },
+    [computeOverlayScales]
+  )
+
+  const fitVisibleImage = useCallback((): void => {
+    const img = pickThemeImg(lightImgRef.current, darkImgRef.current)
+    if (img && img.naturalWidth > 0) fitToImage(img)
+  }, [fitToImage])
+
   useEffect(() => {
     if (!open) return
     setSvgRenderedSize(null)
+    setError(null)
     const t = window.setTimeout(() => closeRef.current?.focus(), 0)
     return () => window.clearTimeout(t)
   }, [open])
@@ -117,50 +151,21 @@ export function MermaidDiagramOverlay({
   }, [open, returnFocusRef])
 
   useEffect(() => {
-    if (!open || !svgHostRef.current || !chart.trim()) return
-    let cancelled = false
-    setError(null)
+    if (!open) return
+    fitVisibleImage()
+  }, [open, name, fitVisibleImage])
 
-    void (async () => {
-      try {
-        const isDark = resolvedTheme === 'dark'
-        const svg = await renderMermaidSvg(chart, id, isDark, 'expanded')
-        if (cancelled || !svgHostRef.current) return
-        const metrics = applyMermaidSvgToContainer(
-          svgHostRef.current,
-          svg,
-          'expanded'
-        )
-        if (metrics) {
-          setSvgRenderedSize({
-            width: metrics.renderWidth,
-            height: metrics.renderHeight,
-          })
-          svgHostRef.current.dataset.renderWidth = String(metrics.renderWidth)
-          svgHostRef.current.dataset.renderHeight = String(metrics.renderHeight)
-          requestAnimationFrame(() => {
-            if (cancelled) return
-            const { initial, fitAll } = computeOverlayScales(
-              metrics.renderWidth,
-              metrics.renderHeight
-            )
-            initialFitRef.current = initial
-            fitAllRef.current = fitAll
-            setScale(initial)
-            setTranslate({ x: 0, y: 0 })
-          })
-        }
-      } catch (e) {
-        if (!cancelled) {
-          setError(e instanceof Error ? e.message : 'Failed to render diagram')
-        }
-      }
-    })()
-
-    return () => {
-      cancelled = true
+  const onImgLoad = (which: 'light' | 'dark') => (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const el = e.currentTarget
+    const active = pickThemeImg(lightImgRef.current, darkImgRef.current)
+    if (active === el && el.naturalWidth > 0) {
+      fitToImage(el)
+    } else if (which === 'light' && !document.documentElement.classList.contains('dark')) {
+      fitToImage(el)
+    } else if (which === 'dark' && document.documentElement.classList.contains('dark')) {
+      fitToImage(el)
     }
-  }, [chart, id, open, resolvedTheme, computeOverlayScales])
+  }
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0) return
@@ -245,6 +250,12 @@ export function MermaidDiagramOverlay({
     dragRef.current = null
     pinchRef.current = null
   }
+
+  const srcLight = diagramPublicPath(name, false)
+  const srcDark = diagramPublicPath(name, true)
+  const imgStyle = svgRenderedSize
+    ? { width: svgRenderedSize.width, height: svgRenderedSize.height }
+    : undefined
 
   if (!mounted || !open) return null
 
@@ -336,15 +347,35 @@ export function MermaidDiagramOverlay({
           ) : (
             <div className="absolute inset-0 overflow-hidden">
               <div
-                className="absolute left-1/2 top-4 will-change-transform md:top-6"
+                className="absolute left-1/2 top-1/2 will-change-transform"
                 style={{
-                  transform: `translate(calc(-50% + ${translate.x}px), ${translate.y}px) scale(${scale})`,
-                  transformOrigin: 'top center',
+                  transform: `translate(calc(-50% + ${translate.x}px), calc(-50% + ${translate.y}px)) scale(${scale})`,
+                  transformOrigin: 'center center',
                 }}
               >
-                <div
-                  ref={svgHostRef}
-                  className="inline-block text-foreground [&_svg]:block [&_svg]:text-foreground"
+                <img
+                  ref={lightImgRef}
+                  src={srcLight}
+                  alt={alt}
+                  title={title ?? alt}
+                  draggable={false}
+                  data-diagram-theme="light"
+                  className="pointer-events-none block max-w-none dark:hidden"
+                  style={imgStyle}
+                  onLoad={onImgLoad('light')}
+                  onError={() => setError('Failed to load diagram')}
+                />
+                <img
+                  ref={darkImgRef}
+                  src={srcDark}
+                  alt={alt}
+                  title={title ?? alt}
+                  draggable={false}
+                  data-diagram-theme="dark"
+                  className="pointer-events-none hidden max-w-none dark:block"
+                  style={imgStyle}
+                  onLoad={onImgLoad('dark')}
+                  onError={() => setError('Failed to load diagram')}
                 />
               </div>
             </div>

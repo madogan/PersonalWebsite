@@ -1,0 +1,198 @@
+# Enterprise agentic reference architecture — overview
+direction: down
+
+HC: HUMAN & CLIENT PLANE {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+
+  HR: "Human Roles\nRequester · Operations" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  AIC: "Enterprise AI Client\nRequest · Response · Approval Status" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  HR -> AIC: request
+}
+
+AP: AGENT PLANE {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  direction: down
+
+  AG: "Agent\nExecutes task · Guardrails applied" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  AR: "Agent Runtime\nAgents · Prompts · Guardrails · MCP · Publishing" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  DS: "Data Sources\nSession history · Agent memory\nCorporate KB · Allowlisted web\n(Runtime data layer: ACL / scope / retention)" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  AG <-> AR: context
+  AR <-> DS: after allow
+}
+
+HC.AIC -> AP.AR: agent selection / context
+
+GW: GATEWAYS {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  direction: down
+
+  LLMG: "LLM Gateway\nRoutes model calls;\nlogs access & usage" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  MCPG: "MCP Gateway\nInspects tool calls;\nroutes to approved MCPs" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+}
+
+DR: DECISION / ROUTING {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+
+  AS: "Approval Service\nClassifies request T0–T3\nT0–T2: Policy + required approvals\nT3: Central ITSM + Policy check" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+}
+
+PP: POLICY PLANE {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+
+  PE: "Policy Engine\nAllow · Deny · Additional Approval" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+}
+
+T3C: T3 CENTRAL CONTROL {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  direction: down
+
+  AST3: "Approval Service (T3)\nITSM + Operation Context\nEnforced by Gateway" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  ITSM: "ITSM / Change Mgmt\nApproval Record" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  AST3 <-> ITSM
+}
+
+EP: MODEL & TOOL ENDPOINTS {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  direction: down
+
+  MOD: "Approved Models\nEnterprise LLM services" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  MCPS: "MCP Servers\nExecute allowed tools" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+}
+
+TS: TARGET SYSTEMS {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+
+  TGT: "Operational Targets\nCompute · Identity · Network · Mail · Management" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+}
+
+SEC: AUDIT & SECURITY (CROSS-CUTTING) {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  direction: down
+
+  LOG: "Central Log / Trace\nRequest · Decision · Approval · Result\nCorrelation ID · T3 Audit Ref · Tamper-evident" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  SIEM: "SIEM / SOC\nAnomaly detection · Alerting" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  VAULT: "Secret & Identity\nService identities · Vault · Least privilege" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  KS: "Kill Switch\nHalts agent, tool, or model route on risk" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+}
+
+AP.AG -> GW.LLMG: model / tool call
+AP.AG -> GW.MCPG: model / tool call
+AP.AR <-> DR.AS: runtime access decision
+GW.LLMG <-> DR.AS: decision req / resp
+GW.MCPG <-> DR.AS: decision req / resp
+DR.AS <-> PP.PE
+DR.AS <-> T3C.AST3
+GW.LLMG <-> EP.MOD: after allow
+GW.MCPG <-> EP.MCPS: after allow
+EP.MCPS <-> TS.TGT: scoped access
+
+HC -> SEC: audit trail {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}
+AP -> SEC: audit trail {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}
+GW -> SEC: gateway call/response traces {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}
+PP -> SEC: audit trail {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}
+T3C -> SEC: audit trail {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}
