@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Blog architecture figures: replace client-rendered Mermaid with pre-rendered **D2** (ELK layout) SVGs (`content/diagrams/`, `pnpm diagrams`, `<Diagram />` with light/dark theme swap). Removes the `mermaid` dependency.
 - D2 figures: fix multiline labels (block strings instead of mistaken code fences), embed Inter TTFs, Neon Girih dark fills, vertical ELK layouts for mobile readability, diamond-only decision nodes.
+- D2 delivery: quote-string labels (real SVG rects + line breaks), inline diagrams via isolated `<img>`, enterprise main at 2× render with horizontal scroll, compact decision rectangles, NON-PRODUCTION container label restored.
 
 ## [0.18.18] - 2026-12-25
 

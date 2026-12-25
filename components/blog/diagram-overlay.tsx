@@ -12,16 +12,14 @@ import {
 import { createPortal } from 'react-dom'
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock'
 import { useFocusTrap } from '@/hooks/use-focus-trap'
-import {
-  applyDiagramSvgToContainer,
-  diagramPublicPath,
-} from '@/lib/diagram/apply-svg'
+import { expandedSvgPixelSize } from '@/lib/diagram/apply-svg'
+import { diagramPublicPath } from '@/lib/diagram/apply-svg'
 import { cn } from '@/lib/utils'
 
 const MIN_SCALE = 0.04
 const MAX_SCALE = 4
 /** Nominal D2 diagram font size (content/diagrams/_theme-*.d2). */
-const DIAGRAM_FONT_PX = 13
+const DIAGRAM_FONT_PX = 15
 const MIN_LABEL_PX = 10
 
 type DiagramOverlayProps = {
@@ -45,7 +43,7 @@ export function DiagramOverlay({
 }: DiagramOverlayProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
-  const svgHostRef = useRef<HTMLDivElement>(null)
+  const imgRef = useRef<HTMLImageElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const [mounted, setMounted] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -117,51 +115,35 @@ export function DiagramOverlay({
     wasOpenRef.current = open
   }, [open, returnFocusRef])
 
-  useEffect(() => {
-    if (!open || !svgHostRef.current) return
-    let cancelled = false
-    setError(null)
-
-    void (async () => {
-      try {
-        const path = diagramPublicPath(name, isDark)
-        const res = await fetch(path)
-        if (!res.ok) throw new Error(`Failed to load diagram (${res.status})`)
-        const svg = await res.text()
-        if (cancelled || !svgHostRef.current) return
-        const metrics = applyDiagramSvgToContainer(
-          svgHostRef.current,
-          svg,
-          'expanded',
-          { alt, title: title ?? alt }
-        )
-        if (metrics) {
-          setSvgRenderedSize({
-            width: metrics.renderWidth,
-            height: metrics.renderHeight,
-          })
-          requestAnimationFrame(() => {
-            if (cancelled) return
-            const { initial, fitAll } = computeOverlayScales(
-              metrics.renderWidth,
-              metrics.renderHeight
-            )
-            fitAllRef.current = fitAll
-            setScale(initial)
-            setTranslate({ x: 0, y: 0 })
-          })
-        }
-      } catch (e) {
-        if (!cancelled) {
-          setError(e instanceof Error ? e.message : 'Failed to render diagram')
-        }
+  const fitToImage = useCallback(
+    (img: HTMLImageElement): void => {
+      const natural = {
+        width: img.naturalWidth,
+        height: img.naturalHeight,
       }
-    })()
+      const sized = expandedSvgPixelSize(natural)
+      setSvgRenderedSize({ width: sized.renderWidth, height: sized.renderHeight })
+      requestAnimationFrame(() => {
+        const { initial, fitAll } = computeOverlayScales(
+          sized.renderWidth,
+          sized.renderHeight
+        )
+        fitAllRef.current = fitAll
+        setScale(initial)
+        setTranslate({ x: 0, y: 0 })
+      })
+    },
+    [computeOverlayScales]
+  )
 
-    return () => {
-      cancelled = true
+  useEffect(() => {
+    if (!open) return
+    setError(null)
+    const img = imgRef.current
+    if (img?.complete && img.naturalWidth > 0) {
+      fitToImage(img)
     }
-  }, [name, isDark, alt, title, open, computeOverlayScales])
+  }, [open, name, isDark, fitToImage])
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0) return
@@ -343,9 +325,26 @@ export function DiagramOverlay({
                   transformOrigin: 'center center',
                 }}
               >
-                <div
-                  ref={svgHostRef}
-                  className="inline-block text-foreground [&_svg]:pointer-events-none [&_svg]:block [&_svg]:text-foreground"
+                <img
+                  ref={imgRef}
+                  src={diagramPublicPath(name, isDark)}
+                  alt={alt}
+                  title={title ?? alt}
+                  draggable={false}
+                  className="pointer-events-none max-w-none block"
+                  style={
+                    svgRenderedSize
+                      ? {
+                          width: svgRenderedSize.width,
+                          height: svgRenderedSize.height,
+                        }
+                      : undefined
+                  }
+                  onLoad={(e) => {
+                    const el = e.currentTarget
+                    if (el.naturalWidth > 0) fitToImage(el)
+                  }}
+                  onError={() => setError('Failed to load diagram')}
                 />
               </div>
             </div>

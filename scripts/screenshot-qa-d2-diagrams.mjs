@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 
-const OUT = '/opt/cursor/artifacts/v0.19.0-d2-diagrams-v2'
+const OUT = '/opt/cursor/artifacts/v0.19.0-d2-diagrams-v3'
 const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:3000'
 
 const POSTS = [
@@ -70,7 +70,7 @@ async function main() {
         await page.goto(url, { waitUntil: 'networkidle', timeout: 120000 })
         await applyTheme(page, theme)
         await page.reload({ waitUntil: 'networkidle' })
-        await page.waitForSelector('.diagram-root svg', { timeout: 60000 })
+        await page.waitForSelector('.diagram-root img', { timeout: 60000 })
 
         const overflow = await checkOverflow(page)
         if (overflow.overflow) {
@@ -107,7 +107,7 @@ async function main() {
         // One fullscreen overlay per post (first diagram, 1440 light)
         if (vp.width === 1440 && theme === 'light') {
           await roots.first().locator('button[aria-label="Enlarge diagram to fullscreen"]').click()
-          await page.waitForSelector('[role="dialog"][aria-label="Enlarged diagram"] svg', {
+          await page.waitForSelector('[role="dialog"][aria-label="Enlarged diagram"] img', {
             timeout: 30000,
           })
           await page.getByRole('button', { name: 'Fit all' }).click()

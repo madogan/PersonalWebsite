@@ -1,59 +1,43 @@
 # Joint resilience framework (agentic-attacks-nonprod)
 direction: down
 
-U: |
-  Caller
-  developer · CI · reviewer · agent
-| {
+U: "Caller\ndeveloper · CI · reviewer · agent" {
   style.fill: ${color-bg}
   style.stroke: ${color-grid}
-}
-
-ANON: |
-  Anonymous or
-  revoked caller
-| {
-  style.fill: ${color-bg}
-  style.stroke: ${color-grid}
-}
-
-INV: |
-  Asset inventory
-  domains
-  default
-  routes
-  previews
-  APIs
-| {
-  style.fill: ${color-bg}
-  style.stroke: ${color-grid}
-}
-
-EDGE: {
-  shape: diamond
-  label: |
-    Identity-gated edge
-    authenticate + authorize
-  |
-  style.fill: ${color-bg}
-  style.stroke: ${color-neon}
   style.stroke-width: 2
 }
 
-BLOCK: |
-  Blocked before
-  application code
-| {
+ANON: "Anonymous or\nrevoked caller" {
   style.fill: ${color-bg}
   style.stroke: ${color-grid}
+  style.stroke-width: 2
 }
 
-PROXY: |
-  Boundary proxy
-  validates identity assertion
-| {
+INV: "Asset inventory\ndomains\ndefault\nroutes\npreviews\nAPIs" {
   style.fill: ${color-bg}
   style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+
+EDGE: {
+  shape: rectangle
+  label: "Identity-gated edge\nauthenticate + authorize"
+  style.fill: ${color-bg}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  style.border-radius: 8
+}
+
+BLOCK: "Blocked before\napplication code" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+
+PROXY: "Boundary proxy\nvalidates identity assertion" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
 }
 
 API: API TOKEN CONTROLS {
@@ -61,54 +45,49 @@ API: API TOKEN CONTROLS {
   style.stroke: ${color-neon}
   style.stroke-width: 2
 
-  TOK: Short-lived, scoped tokens {
+  TOK: "Short-lived, scoped tokens" {
     style.fill: ${color-bg}
     style.stroke: ${color-grid}
+    style.stroke-width: 2
   }
-  RL: |
-    Token- and session-scoped
-    rate limits
-  | {
+  RL: "Token- and session-scoped\nrate limits" {
     style.fill: ${color-bg}
     style.stroke: ${color-grid}
+    style.stroke-width: 2
   }
-  REV: |
-    Repeated trigger →
-    automatic revocation
-  | {
+  REV: "Repeated trigger →\nautomatic revocation" {
     style.fill: ${color-bg}
     style.stroke: ${color-grid}
+    style.stroke-width: 2
   }
   TOK -> RL
   RL -> REV
 }
 
-NP: {
+NP: NON-PRODUCTION {
   style.fill: ${color-bg-sub}
   style.stroke: ${color-neon}
   style.stroke-width: 2
 
-  NP_HDR: |
-    NON-PRODUCTION
-    no public ingress
-  | {
+  NP_HDR: "no public ingress" {
     style.fill: ${color-bg}
     style.stroke: ${color-grid}
+    style.stroke-width: 2
   }
-  STG: Staging · test · QA {
+  STG: "Staging · test · QA" {
     style.fill: ${color-bg}
     style.stroke: ${color-grid}
+    style.stroke-width: 2
   }
-  PRV: |
-    PR preview environments
-    random, expiring URLs
-  | {
+  PRV: "PR preview environments\nrandom, expiring URLs" {
     style.fill: ${color-bg}
     style.stroke: ${color-grid}
+    style.stroke-width: 2
   }
-  DATA: Masked or synthetic data {
+  DATA: "Masked or synthetic data" {
     style.fill: ${color-bg}
     style.stroke: ${color-grid}
+    style.stroke-width: 2
   }
   NP_HDR -> STG
   NP_HDR -> PRV
@@ -116,12 +95,10 @@ NP: {
   PRV -> DATA
 }
 
-OBS: |
-  Shared observability
-  enumeration · 4xx patterns · token volume
-| {
+OBS: "Shared observability\nenumeration · 4xx patterns · token volume" {
   style.fill: ${color-bg}
   style.stroke: ${color-grid}
+  style.stroke-width: 2
 }
 
 U -> EDGE

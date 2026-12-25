@@ -189,6 +189,10 @@ async function svgText(name, theme) {
   for (const m of raw.matchAll(/<foreignObject[\s\S]*?<\/foreignObject>/g)) {
     chunks.push(stripTags(m[0]))
   }
+  for (const m of raw.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)) {
+    const t = decodeEntities(m[1].trim())
+    if (t) chunks.push(t)
+  }
   for (const m of raw.matchAll(/<text[^>]*>([^<]+)<\/text>/g)) {
     chunks.push(decodeEntities(m[1]))
   }

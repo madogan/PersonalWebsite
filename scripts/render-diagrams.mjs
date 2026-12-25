@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
  * Renders content/diagrams/*.d2 to committed SVGs under public/diagrams/.
- * Uses terrastruct-d2-bin (ELK layout). Does not run on Vercel — pre-render only.
  */
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
@@ -16,9 +15,13 @@ const D2_BIN = join(ROOT, 'node_modules', '.bin', 'd2')
 const FONT_REGULAR = join(SRC_DIR, 'fonts', 'Inter-Regular.ttf')
 const FONT_BOLD = join(SRC_DIR, 'fonts', 'Inter-SemiBold.ttf')
 
+const SCALE_BY_FILE = {
+  'enterprise-agentic-ref-arch-main.d2': 2,
+}
+
 const THEMES = [
-  { id: 'light', themeFile: '_theme-light.d2', themeId: 0 },
-  { id: 'dark', themeFile: '_theme-dark.d2', themeId: 200 },
+  { id: 'light', themeFile: '_theme-light.d2', themeId: 0, canvas: '#E8E4DC' },
+  { id: 'dark', themeFile: '_theme-dark.d2', themeId: 200, canvas: '#05090B' },
 ]
 
 async function listDiagramSources() {
@@ -26,14 +29,18 @@ async function listDiagramSources() {
   return names.filter((n) => n.endsWith('.d2') && !n.startsWith('_')).sort()
 }
 
-function postProcessSvg(svg, themeId) {
+function postProcessSvg(svg, theme) {
   let out = svg
-  if (themeId === 'dark') {
+  if (theme.id === 'dark') {
     out = out.replace(
       '.light-code{display: block}.dark-code{display: none}',
       '.light-code{display: none}.dark-code{display: block}'
     )
   }
+  out = out.replace(
+    /fill="#FFFFFF" class=" fill-N7"/g,
+    `fill="${theme.canvas}" class=" fill-N7"`
+  )
   return out
 }
 
@@ -45,6 +52,7 @@ async function renderOne(name, theme) {
   const combined = `${themeBody}\n\n${diagramBody}`
   const stem = name.replace(/\.d2$/, '')
   const outPath = join(OUT_DIR, `${stem}-${theme.id}.svg`)
+  const scale = SCALE_BY_FILE[name] ?? 1
 
   const tmpIn = join(OUT_DIR, `.tmp-${stem}-${theme.id}.d2`)
   await writeFile(tmpIn, combined)
@@ -55,7 +63,7 @@ async function renderOne(name, theme) {
       [
         '--layout=elk',
         '--pad=56',
-        '--scale=1',
+        `--scale=${scale}`,
         `--theme=${theme.themeId}`,
         `--font-regular=${FONT_REGULAR}`,
         `--font-bold=${FONT_BOLD}`,
@@ -67,8 +75,8 @@ async function renderOne(name, theme) {
       { stdio: 'pipe', cwd: ROOT }
     )
     const svg = await readFile(outPath, 'utf8')
-    await writeFile(outPath, postProcessSvg(svg, theme.id))
-    console.log(`wrote ${outPath.replace(ROOT + '/', '')}`)
+    await writeFile(outPath, postProcessSvg(svg, theme))
+    console.log(`wrote ${outPath.replace(ROOT + '/', '')} (scale ${scale})`)
   } finally {
     await import('node:fs/promises').then((fs) => fs.unlink(tmpIn).catch(() => {}))
   }
@@ -77,10 +85,6 @@ async function renderOne(name, theme) {
 async function main() {
   await mkdir(OUT_DIR, { recursive: true })
   const sources = await listDiagramSources()
-  if (sources.length === 0) {
-    console.error('No diagram sources found in content/diagrams/')
-    process.exit(1)
-  }
   for (const name of sources) {
     for (const theme of THEMES) {
       await renderOne(name, theme)
