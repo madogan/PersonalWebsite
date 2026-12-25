@@ -13,15 +13,28 @@ const ROOT = join(__dirname, '..')
 const SRC_DIR = join(ROOT, 'content', 'diagrams')
 const OUT_DIR = join(ROOT, 'public', 'diagrams')
 const D2_BIN = join(ROOT, 'node_modules', '.bin', 'd2')
+const FONT_REGULAR = join(SRC_DIR, 'fonts', 'Inter-Regular.ttf')
+const FONT_BOLD = join(SRC_DIR, 'fonts', 'Inter-SemiBold.ttf')
 
 const THEMES = [
-  { id: 'light', themeFile: '_theme-light.d2' },
-  { id: 'dark', themeFile: '_theme-dark.d2' },
+  { id: 'light', themeFile: '_theme-light.d2', themeId: 0 },
+  { id: 'dark', themeFile: '_theme-dark.d2', themeId: 200 },
 ]
 
 async function listDiagramSources() {
   const names = await readdir(SRC_DIR)
   return names.filter((n) => n.endsWith('.d2') && !n.startsWith('_')).sort()
+}
+
+function postProcessSvg(svg, themeId) {
+  let out = svg
+  if (themeId === 'dark') {
+    out = out.replace(
+      '.light-code{display: block}.dark-code{display: none}',
+      '.light-code{display: none}.dark-code{display: block}'
+    )
+  }
+  return out
 }
 
 async function renderOne(name, theme) {
@@ -41,13 +54,20 @@ async function renderOne(name, theme) {
       D2_BIN,
       [
         '--layout=elk',
-        '--pad=48',
+        '--pad=56',
         '--scale=1',
+        `--theme=${theme.themeId}`,
+        `--font-regular=${FONT_REGULAR}`,
+        `--font-bold=${FONT_BOLD}`,
+        '--elk-nodeNodeBetweenLayers=90',
+        '--elk-edgeNodeBetweenLayers=50',
         tmpIn,
         outPath,
       ],
       { stdio: 'pipe', cwd: ROOT }
     )
+    const svg = await readFile(outPath, 'utf8')
+    await writeFile(outPath, postProcessSvg(svg, theme.id))
     console.log(`wrote ${outPath.replace(ROOT + '/', '')}`)
   } finally {
     await import('node:fs/promises').then((fs) => fs.unlink(tmpIn).catch(() => {}))
