@@ -78,23 +78,29 @@ Security teams own threat detection and response. SRE owns reliability, operabil
 The framework has six layers. Each layer names an owner split so that neither team assumes the other has covered it.
 
 ```mermaid
+%%{init: {'flowchart': {'rankSpacing': 72, 'nodeSpacing': 40}}}%%
 flowchart TD
     U["Caller<br/>developer · CI · reviewer · agent"] --> EDGE{"Identity-gated edge<br/>authenticate + authorize"}
     ANON["Anonymous or<br/>revoked caller"] --> EDGE
+    INV["Asset inventory<br/>domains<br/>default<br/>routes<br/>previews<br/>APIs"] -. "feeds" .-> EDGE
     EDGE -- "denied" --> BLOCK["Blocked before<br/>application code"]
     EDGE -- "allowed" --> PROXY["Boundary proxy<br/>validates identity assertion"]
-    subgraph NP["NON-PRODUCTION (no public ingress)"]
-        PROXY --> STG["Staging · test · QA"]
-        PROXY --> PRV["PR preview environments<br/>random, expiring URLs"]
-        STG --> DATA["Masked or synthetic data"]
-        PRV --> DATA
-    end
     subgraph API["API TOKEN CONTROLS"]
         TOK["Short-lived, scoped tokens"] --> RL["Token- and session-scoped<br/>rate limits"]
         RL --> REV["Repeated trigger →<br/>automatic revocation"]
     end
+    subgraph NP[" "]
+        NP_HDR["NON-PRODUCTION<br/>no public ingress"]
+        STG["Staging · test · QA"]
+        PRV["PR preview environments<br/>random, expiring URLs"]
+        DATA["Masked or synthetic data"]
+        NP_HDR --> STG
+        NP_HDR --> PRV
+        STG --> DATA
+        PRV --> DATA
+    end
+    PROXY --> NP_HDR
     PROXY -. "API calls carry tokens" .-> TOK
-    INV["Asset inventory<br/>domains · default routes · previews · APIs"] -. "feeds" .-> EDGE
     OBS["Shared observability<br/>enumeration · 4xx patterns · token volume"] -. "alerts" .-> REV
 ```
 
