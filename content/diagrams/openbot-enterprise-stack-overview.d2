@@ -1,0 +1,176 @@
+# OpenBot at center — 4+1 enterprise reference architecture (Part 1)
+direction: down
+
+P1: "1. Human and Client Plane" {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  direction: down
+
+  USER: "Operator\nSSO + MFA" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  CLIENT: "OpenBot client\nshows approval status,\nnever grants T3 approval" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  USER -> CLIENT
+}
+
+P2: "2. Agent Plane: OpenBot" {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  direction: down
+
+  RUNTIME: "OpenBot Agent Runtime\nbuilt-in agent or AG-UI agents\nper-user / per-bot sandbox" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  GATE: "OpenBot server gateway\nfail-closed Cedar / CEL policy" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  AGENTA: "Agent A" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  AGENTB: "Agent B\ndelegated sub-agent" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  RUNTIME -> GATE
+  GATE -> AGENTA
+  AGENTA -> AGENTB: "scoped delegation\nRFC 8693"
+}
+
+P3: "3. Gateway, Decision and Policy Plane" {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  direction: down
+
+  LLMGW: "LLM Gateway" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  MCPGW: "MCP Gateway\nT0–T3 classification,\nversion-pinned catalog" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  APPROVAL: "Central Approval Service\nsingle-use operation reference" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  POLICY: "Policy Engine\nallow / deny / additional approval" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  ITSM: "ITSM / Change Management\nT3 approval records" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  MCPGW -> APPROVAL
+  LLMGW -> APPROVAL
+  APPROVAL -> POLICY
+  APPROVAL -> ITSM: "T3 only"
+}
+
+P4: "4. Endpoints and Target Systems Plane" {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  direction: down
+
+  MODELS: "Approved LLM services" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  MCPS: "Isolated MCP servers" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  TARGETS: "Targets: compute, directory,\nnetwork, mail, management\nnative ACLs" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  MCPS -> TARGETS
+}
+
+P5: "Cross-Cutting Audit and Security Plane" {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  direction: down
+
+  AUDIT: "Tamper-evident logs and traces\ntraceparent, correlation_id, t3_audit_ref" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  SIEM: "SIEM / SOC anomaly detection" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  KILL: "Cross-plane kill switch" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  AUDIT -> SIEM
+}
+
+IDP: "Identity Provider\nKeycloak / Active Directory\nSAML or OIDC" {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+}
+
+IDP -> P1.CLIENT: auth {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}
+IDP -> P2.RUNTIME: auth {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}
+
+P1.CLIENT -> P2.RUNTIME
+P2.GATE -> P3.LLMGW: "model calls"
+P2.AGENTA -> P3.MCPGW: "tool calls"
+P2.AGENTB -> P3.MCPGW: "tool calls"
+P3.LLMGW -> P4.MODELS
+P3.MCPGW -> P4.MCPS: "only after central decision"
+
+P1 -> P5.AUDIT: audit {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}
+P2 -> P5.AUDIT: audit {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}
+P3 -> P5.AUDIT: audit {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}
+P4 -> P5.AUDIT: audit {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}
