@@ -1,6 +1,6 @@
 import { getSiteConfig } from '@/lib/site'
 
-export const VERSION = '0.19.1'
+export const VERSION = '0.19.2'
 
 /** Static Neon Girih CV PDF (served from /public). */
 export const CV_PDF_HREF = '/resume.pdf'

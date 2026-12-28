@@ -22,6 +22,12 @@ const RENDER_OVERRIDES = {
     elkNode: 48,
     elkEdge: 32,
   },
+  'openbot-enterprise-stack-overview.d2': {
+    scale: 1,
+    pad: 40,
+    elkNode: 48,
+    elkEdge: 32,
+  },
 }
 
 const THEMES = [

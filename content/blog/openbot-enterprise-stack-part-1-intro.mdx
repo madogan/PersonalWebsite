@@ -1,0 +1,147 @@
+---
+title: 'From Chatbots to Digital Staff: Implementing an Enterprise Agentic AI Architecture with OpenBot (Series Introduction)'
+description: >-
+  Series introduction: turning the Enterprise Agentic AI Reference Architecture into a runnable stack centered on OpenBot. What OpenBot provides out of the box, what regulated enterprises still need to build around it, why composition beats forking, and the roadmap for Parts 2–6 with the companion repository OpenBotEnterpriseStack.
+date: '2026-12-28'
+tags:
+  - SRE
+  - AIOps
+  - Platform Engineering
+  - MCP
+  - AI Security
+  - OpenBot
+  - Reference Architecture
+locale: en
+---
+
+*Series: From Chatbots to Digital Staff — Part 1 of 6 (Introduction)*
+
+On 22 December I published a vendor-neutral [Enterprise Agentic AI Reference Architecture](https://muhammedalidogan.com/blog/enterprise-agentic-ai-reference-architecture): four planes plus a cross-cutting audit and security rail, T0–T3 risk tiers, a three-identity permission intersection, ITSM-bound approvals, and federated MCP governance. It was deliberately a design on paper. This series takes the next step and implements it, one runnable stage at a time, with [OpenBot](https://open.bot) at the center and the governance planes built around it.
+
+This first post is the map. It explains why the shift from chatbots to digital staff changes the governance problem, restates the reference architecture, compares what OpenBot provides with what a regulated enterprise still needs, records the decision not to fork OpenBot, and lays out the roadmap for the rest of the series.
+
+---
+
+## 1. The Shift from Chatbots to Digital Staff
+
+A chatbot answers a question and stops. A **digital staff member** is different in kind, not only in degree:
+
+- **It persists.** It keeps a workspace, memory, and conversation history across sessions and restarts.
+- **It acts.** It uses a browser, a shell, files, and MCP tools, not only text.
+- **It runs unattended.** Scheduled routines fire without a person watching the screen.
+- **It delegates.** One agent hands work to another agent, which calls a tool on a target system.
+
+Each of these properties breaks an assumption that pilot-grade governance quietly relies on. A person reading every answer is no longer in the loop for a routine that runs at 03:00. A prompt that says "never run destructive commands" is no longer the only path to a write, because the agent can reach a shell, a browser session, or an MCP tool. And when Agent A delegates to Agent B, the question "on whose authority?" no longer has a single, obvious answer.
+
+The bottleneck is therefore not model intelligence. Models are already capable enough to draft a change, summarize an incident, or prepare a ticket. What most organizations lack is an **operating model**: who the agent is, what it may touch, who approves a risky action, how that approval is proven later, and how to stop everything quickly. That is an SRE and platform engineering problem, and it is the problem this series builds for.
+
+---
+
+## 2. Recap: The 4+1 Enterprise Reference Architecture
+
+The [reference architecture](https://muhammedalidogan.com/blog/enterprise-agentic-ai-reference-architecture) separates four functional planes, intersected by a cross-cutting audit and security rail:
+
+1. **Human & Client Plane:** authenticated operators submit requests, read responses, and view approval status. The client displays status; it never grants high-risk approvals.
+2. **Agent Plane:** the Agent Runtime and its agents, including prompts, guardrails, deterministic workflows, MCP bindings, and context retrieval through an ACL-enforced data layer.
+3. **Gateway, Decision & Policy Plane:** an LLM Gateway for model calls and an MCP Gateway for tool calls. Neither authorizes alone. Both route decisions to a central Approval Service, which classifies risk (T0–T3), queries the Policy Engine, and, for T3 actions, validates an ITSM / Change Management approval before any call is forwarded.
+4. **Endpoints & Target Systems Plane:** approved LLM services, isolated MCP servers, and downstream targets enforcing their native ACLs.
+5. **Cross-Cutting Audit & Security Plane:** tamper-evident logging and tracing, SIEM/SOC anomaly detection, vault-backed service identities, and a kill switch.
+
+> **Core invariant:** No agent reaches a model, knowledge base, or target system without traversing a central policy decision point.
+
+The diagram below places OpenBot in that model. OpenBot supplies the client and the Agent Runtime, and its server gateway and fail-closed policy engine cover part of the decision plane. The MCP Gateway, the central Approval Service, the ITSM bridge, the LLM Gateway, scoped multi-agent delegation, and the cross-plane kill switch are built **around** OpenBot.
+
+<Diagram
+  name="openbot-enterprise-stack-overview"
+  alt="OpenBot at the center of the enterprise agentic reference architecture: human and client plane, OpenBot agent plane with scoped delegation, gateway and policy plane, endpoints and targets, and cross-cutting audit and security."
+  title="OpenBot in the 4+1 enterprise reference architecture"
+/>
+
+*OpenBot at the center (client, Agent Runtime, server gateway), surrounded by the enterprise planes the series builds around it.*
+
+---
+
+## 3. Why OpenBot — And an Honest Gap Analysis
+
+OpenBot ([GitHub](https://github.com/CopilotKit/OpenBot), by CopilotKit) is a self-hostable workspace for AI coworkers. It is built on AG-UI and MCP: a Bot can be OpenBot's built-in agent or any AG-UI agent, including agents written with LangChain/LangGraph, CrewAI, Pydantic AI, Google ADK, the OpenAI or Claude Agent SDKs, or Mastra. It deploys with Docker or with Helm on Kubernetes. That combination makes it a practical Agent Runtime for this series: the runtime is replaceable at the agent layer, and the platform can run inside an organization's own infrastructure.
+
+It also ships governance primitives that many agent frameworks leave to the integrator. The table separates what OpenBot provides from what the reference architecture still requires around it. The OpenBot column reflects the project's public documentation as of 28 December 2026.
+
+| Capability | OpenBot | Built around OpenBot in this series |
+| --- | --- | --- |
+| Enterprise sign-in | Google, Microsoft, Okta, or Apple from configuration; a company's own SAML or OIDC provider registered at runtime and routed by email domain (for example Keycloak, Entra ID, or ADFS). | A prepared Keycloak realm as the reference identity provider, with Active Directory / ADFS as an equivalent option. |
+| Workload isolation | A container per person, an isolated container for a Bot marked Isolated, and optional gVisor (`COMPUTER_RUNTIME=runsc`). | Segmented hosting zones and egress allowlists in the deployment profiles. |
+| Policy enforcement | The server gateway is the only way in: it evaluates policy, writes the audit row, and only then acts. Cedar policies fail closed: `forbid` is evaluated before `permit`, a missing policy permits nothing, and a rule that cannot be evaluated refuses. Existing CEL rules keep working. | Central T0–T3 classification and Policy Engine decisions shared by the model path and the tool path. |
+| Remote MCP access | MCP servers added by URL, with MCP OAuth (PKCE and the RFC 8707 `resource` parameter), and an admin allowlist of approved connector addresses in the team edition. | A dedicated **federated MCP Gateway**: T0–T3 classification with dynamic elevation, a version-pinned tool catalog, and defenses against tool poisoning and shadowing. |
+| Human approval | In-product approval cards: actions can be Allowed, Ask first, or Off, and a person approves or denies inside the conversation. | An externalized **central Approval Service + ITSM bridge** for T3: a single-use opaque operation reference, sequential approvals outside chat, a maintenance-window check, and atomic consumption. |
+| Audit | An audit trail of permitted, refused, and failed actions, where every refusal carries the rule that caused it. Audit rows are also exported as OTLP log records for a SIEM or an OpenTelemetry Collector. | End-to-end `traceparent` / `correlation_id` correlation across planes, `t3_audit_ref` linkage between a blocked T3 call and its approved re-trigger, and SIEM shipping. |
+| Multi-agent delegation | Not covered as a scoped, multi-hop delegation chain in the documentation reviewed for this post. | Scoped **RFC 8693 OAuth 2.0 Token Exchange** across `User -> Agent A -> Agent B -> MCP`, enforcing `Human ∩ Agent ∩ Service` without raw token passthrough. |
+| Emergency stop | Not covered as a cross-plane stop in the documentation reviewed for this post. | A cross-plane **kill switch** that halts an agent, a tool, or a model route. |
+
+Two details deserve attention before any regulated deployment, because they affect the operating model rather than a single feature:
+
+- **Licensing is split.** The OpenBot application source is MIT-licensed. It uses CopilotKit Intelligence for durable conversations, memory, and platform services, and Intelligence is separately licensed: a free local license for personal use, a trial license for Kubernetes evaluation, and a production license beyond evaluation.
+- **A Kubernetes team install connects to CopilotKit's management service by default** (charts from the release after v1.1.2). A trial license always reports; on a paid license the reporting can be turned off. A regulated environment should decide this explicitly and record the decision.
+
+Neither point changes the architecture. Both belong in the deployment checklist, and Part 2 will handle them there.
+
+One more design point follows from the MCP row. OpenBot's remote MCP OAuth flow signs each person in to the MCP server with their own account, and each call runs on that person's token for that server. The reference architecture's rule is narrower: a user's session token is never forwarded raw to MCP servers or targets, and downstream calls use short-lived, target-scoped credentials. Part 3 and Part 4 will show how the identity provider and the MCP Gateway keep the delegation chain scoped, so that the authority reaching a target is the intersection of human, agent, and service permissions.
+
+---
+
+## 4. Architecture Decision: Composition Over Forking (+ Targeted Upstream PRs)
+
+The gaps above could be closed by forking OpenBot and building the missing planes into its core. This series does not do that. The decision is **composition over forking, plus targeted upstream pull requests**.
+
+**Why not a vertical fork.** OpenBot publishes versioned releases, and each release ships its own signed images and Helm charts. A fork that rewrites core behavior accumulates merge debt with every upstream release, and the documentation of that fork goes stale with it. For a series meant to stay runnable, that cost is paid continuously.
+
+**Why the missing pieces belong outside anyway.** In the reference architecture, the MCP Gateway, the Approval Service, the ITSM bridge, and the LLM Gateway already sit in the Gateway, Decision & Policy Plane, outside the Agent Runtime. Placing them around OpenBot is not a workaround. It is the architecture. It also keeps those components independent of OpenBot's release cadence, and lets an organization swap OpenBot's model provider, identity provider, or ITSM system without touching the runtime.
+
+In practice, composition means:
+
+- **Pin upstream OpenBot.** Consume a released image or chart, pinned to a specific version. Do not modify the core by default.
+- **Route outward.** Point OpenBot's model access at the LLM Gateway, and add MCP servers by URL so that tool traffic goes to the MCP Gateway rather than directly to individual MCP servers.
+- **Decide centrally.** Let the Approval Service and Policy Engine own T0–T3 classification and T3 ITSM validation, with OpenBot's own fail-closed policy as an additional enforcement point, not the only one.
+
+**Where upstream pull requests make sense.** Some gaps are small extension points in the core rather than separate planes:
+
+- A hook that lets an action held for approval be delegated to an **external approval webhook**, so the central Approval Service can participate instead of only the in-product card.
+- **Propagation of trace context and delegation claims** (`traceparent`, correlation identifiers, and scoped delegation claims) on MCP and AG-UI calls, so one request stays traceable from the user through Agent A and Agent B to the MCP call.
+
+The preferred path for these is an upstream pull request to OpenBot. If upstream declines a hook the series requires, the fallback is a **thin fork**: a minimal patch set on top of the pinned version, never a divergent vertical fork. Whether any hook is actually missing will be verified in the part that needs it, not assumed here.
+
+---
+
+## 5. The Series Roadmap & Companion Repository
+
+Every part of the series corresponds to one stage of a companion repository, [OpenBotEnterpriseStack](https://github.com/madogan/OpenBotEnterpriseStack). The repository keeps OpenBot as a pinned upstream dependency and adds the surrounding planes as separate modules, with deployment profiles, a reference identity realm, and end-to-end scenarios. The repository starts as a blueprint; each later part adds its working stage.
+
+| Part | Focus | What it covers | Repository stage |
+| --- | --- | --- | --- |
+| **Part 1** | Series Introduction | Digital staff, the 4+1 planes, the OpenBot gap analysis, composition over forking, and this roadmap. | Blueprint (`README.md`, `docs/`) |
+| **Part 2** | Core Self-Hosting & Isolation | OpenBot on Kubernetes (Helm) and locally (Docker Compose), per-user and per-bot sandbox isolation, egress allowlist, licensing and outbound-connection decisions, and the connection to a central LLM Gateway. | `deploy/` |
+| **Part 3** | Keycloak / AD SSO & Multi-Agent Delegation | SAML/OIDC SSO with Keycloak or Active Directory; the three identities (human, agent, service) and their permission intersection; scoped RFC 8693 delegation from the user through Agent A and Agent B to MCP. | `identity/keycloak/` |
+| **Part 4** | Federated MCP Gateway & T0–T3 Policy | All MCP traffic through one gateway; T0–T3 classification and dynamic elevation; fail-closed policy; version-pinned tool catalog; tool poisoning and shadowing defenses. | `services/mcp-gateway/` |
+| **Part 5** | External Approval Service & ITSM Binding | T2 approvals and T3 ITSM-bound approvals outside chat: single-use opaque operation reference, context binding, sequential reviewers, maintenance-window check, and atomic consumption as replay protection. | `services/approval-itsm/` |
+| **Part 6** | End-to-End Observability, Kill Switch & Operational Scenario | `traceparent` correlation from the user request to the MCP call, SIEM export, the cross-plane kill switch, and a full IT operations scenario (T1 diagnosis, T2 ticket creation, ITSM-approved T3 action) verified against the L1–L8 defense-in-depth checklist. | `observability/`, `scenarios/` |
+
+The series stays vendor-neutral. Keycloak, Active Directory, a SIEM, or an ITSM system appear as interchangeable examples of a role in the architecture, not as requirements. Nothing in the series depends on a specific employer's internal systems.
+
+---
+
+## 6. What's Next
+
+Part 2 builds the foundation: **Core Self-Hosting, Sandbox Isolation, and the LLM Gateway**. It installs a pinned OpenBot release on Kubernetes and locally, turns on per-user and per-bot isolation instead of shared computers, restricts egress, records the licensing and outbound-connection decisions, and routes model calls through a central LLM Gateway. Until that path is controlled, none of the later planes has a stable place to attach.
+
+---
+
+## References
+
+1. Enterprise Agentic AI Reference Architecture: https://muhammedalidogan.com/blog/enterprise-agentic-ai-reference-architecture
+2. OpenBot: https://open.bot
+3. OpenBot source and documentation: https://github.com/CopilotKit/OpenBot
+4. Companion repository, OpenBotEnterpriseStack: https://github.com/madogan/OpenBotEnterpriseStack
+5. RFC 8693 — OAuth 2.0 Token Exchange: https://datatracker.ietf.org/doc/html/rfc8693
+6. RFC 8707 — Resource Indicators for OAuth 2.0: https://datatracker.ietf.org/doc/html/rfc8707
+7. MCP Authorization Specification: https://modelcontextprotocol.io/specification/latest/basic/authorization
+8. Cedar Policy Language: https://docs.cedarpolicy.com/
