@@ -22,6 +22,12 @@ const RENDER_OVERRIDES = {
     elkNode: 48,
     elkEdge: 32,
   },
+  'openbot-enterprise-stack-part-2-self-hosting.d2': {
+    scale: 1,
+    pad: 40,
+    elkNode: 48,
+    elkEdge: 32,
+  },
   'openbot-enterprise-stack-overview.d2': {
     scale: 1,
     pad: 40,
@@ -99,7 +105,9 @@ async function renderOne(name, theme) {
     await writeFile(outPath, postProcessSvg(svg, theme))
     console.log(`wrote ${outPath.replace(ROOT + '/', '')} (scale ${scale})`)
   } finally {
-    await import('node:fs/promises').then((fs) => fs.unlink(tmpIn).catch(() => {}))
+    await import('node:fs/promises').then((fs) =>
+      fs.unlink(tmpIn).catch(() => {})
+    )
   }
 }
 
@@ -111,7 +119,9 @@ async function main() {
       await renderOne(name, theme)
     }
   }
-  console.log(`Rendered ${sources.length} diagram(s) × ${THEMES.length} themes.`)
+  console.log(
+    `Rendered ${sources.length} diagram(s) × ${THEMES.length} themes.`
+  )
 }
 
 main().catch((e) => {

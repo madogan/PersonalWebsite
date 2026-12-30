@@ -1,0 +1,101 @@
+# Part 2 — self-hosting zones and the LLM Gateway
+
+direction: down
+
+USER: "Operator\ncorporate network or VPN + TLS" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+
+AGENT: "Agent Plane: OpenBot" {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  SERVER: "OpenBot server\nengine calls the server's model route\nholds only a gateway virtual key" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  COMP_A: "Computer: person A\nseparate browser, files and volume" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  COMP_B: "Computer: isolated Bot\nseparate sandbox, optional gVisor" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  DATA: "PostgreSQL and Intelligence\nself-hosted conversations and memory" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  SERVER -> DATA
+}
+
+GATE: "Gateway, Decision and Policy Plane" {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  LLM: "LLM Gateway\nauthenticate, allow models, enforce limits\nmask PII, record metadata" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  PII: "Presidio\nPII detection and masking" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  EGRESS: "Browser egress proxy\ndefault-deny domain allowlist" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  LLM -> PII: inspect
+}
+
+END: "Endpoints and Target Systems Plane" {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  PRIMARY: "Approved model\nprimary" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  FALLBACK: "Approved model\nfallback, same data classification" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  WEB: "Approved websites" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+
+}
+
+BLOCK: "Direct model and internet access\nblocked at the perimeter" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+  style.stroke-dash: 5
+}
+
+USER -> AGENT.SERVER: HTTPS
+AGENT.SERVER -> AGENT.COMP_A: "authenticated control"
+AGENT.SERVER -> AGENT.COMP_B: "authenticated control"
+AGENT.SERVER -> GATE.LLM: "model calls"
+AGENT.COMP_A -> GATE.EGRESS: browser
+AGENT.COMP_B -> GATE.EGRESS: browser
+GATE.LLM -> END.PRIMARY: primary
+GATE.LLM -> END.FALLBACK: "on failure"
+GATE.EGRESS -> END.WEB
+AGENT.SERVER -> BLOCK: denied {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}

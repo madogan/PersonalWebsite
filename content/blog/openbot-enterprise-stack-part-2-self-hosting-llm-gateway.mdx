@@ -1,0 +1,244 @@
+---
+title: 'Self-Hosting OpenBot: Isolation, Egress Control, and a Central LLM Gateway (Part 2)'
+description: >-
+  Part 2 of the OpenBot Enterprise Stack series: deploying a pinned OpenBot release inside the enterprise perimeter, isolating agent computers, controlling outbound traffic and secrets, and routing model calls through a central LLM Gateway.
+date: '2026-12-30'
+tags:
+  - SRE
+  - AIOps
+  - Platform Engineering
+  - MCP
+  - AI Security
+  - OpenBot
+  - Reference Architecture
+locale: en
+---
+
+_Series: From Chatbots to Digital Staff — Part 2 of 6 (Core Self-Hosting & Isolation)_
+
+In [Part 1](https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-1-intro), I described how [OpenBot](https://open.bot), the open-source workspace for AI coworkers from CopilotKit, can sit at the center of the [Enterprise Agentic AI Reference Architecture](https://muhammedalidogan.com/blog/enterprise-agentic-ai-reference-architecture). The decision was to compose governance planes around a pinned upstream release rather than fork it.
+
+This part builds the foundation: where OpenBot runs, how one agent's computer is separated from another, which connections may leave the enterprise network, and how model calls reach a central LLM Gateway. The details refer to OpenBot **v1.4.3**, released on 28 December 2026. The accompanying configuration is in [OpenBotEnterpriseStack](https://github.com/madogan/OpenBotEnterpriseStack). It is an example: the Helm values render against the released chart, but the complete stack has not been run end to end here.
+
+---
+
+## 1. What a Self-Hosted OpenBot Deployment Contains
+
+OpenBot publishes a signed container image, `ghcr.io/copilotkit/openbot`. A single container carries the application, the API, the TypeScript LangGraph engine that new Bots run on, and Chromium. It can also start an embedded PostgreSQL. That is convenient for a first look, but without the supervisor every Bot shares one computer. Upstream documentation is explicit that a shared computer is not a boundary between tenants. [Deployment documentation](https://github.com/CopilotKit/OpenBot/blob/v1.4.3/docs/deployment.md)
+
+On Docker, a separate **supervisor** gives each person a computer container. On Kubernetes, each release publishes two Helm charts:
+
+| Chart            | What it installs                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------- |
+| `openbot-bundle` | OpenBot and self-hosted CopilotKit Intelligence together, on one PostgreSQL server |
+| `openbot`        | OpenBot alone, connected to an existing Intelligence deployment                    |
+
+Intelligence is required. It stores durable conversations and memory and is separately licensed from the MIT-licensed OpenBot application. Installing only the OpenBot container inside your network therefore does not mean all conversation data stays there: that depends on whether Intelligence itself is self-hosted. For an enterprise perimeter, this part uses `openbot-bundle`.
+
+There are several deployment forms, and I would use them for different purposes:
+
+- **Docker Compose** for a developer machine. The companion repository adds an overlay to the upstream Compose file, so the upstream file stays unchanged.
+- **Kubernetes with Helm** for a team. It provides sandbox computers, separate database roles, and network policies.
+- **Production** needs more than the bundle's defaults. Upstream describes the bundled PostgreSQL and object storage as not production-grade. Use databases and object storage with backups, encryption, and tested restores.
+
+Pin both the chart and the images. Each release publishes image digests in `container-images.json`, and the charts are signed. The companion values set the OpenBot image to v1.4.3 by tag and digest. Before upgrading, back up the database: OpenBot applies migrations when it starts, and running an older image does not undo a migration.
+
+Expose the client only through an internal ingress or a corporate VPN, with TLS in front. Do not enable `OPENBOT_SINGLE_USER` on a shared deployment. The example starts with a configured identity provider; registering Keycloak or Active Directory through SAML or OIDC is the subject of Part 3.
+
+---
+
+## 2. Recording the Licensing and Outbound-Connection Decisions
+
+Part 1 deferred two decisions to this deployment stage. Write both into the deployment record before admitting users.
+
+**License.** Decide which Intelligence license applies and who renews it. On a server that is not connected to CopilotKit management, OpenBot keeps the license it was given. It continues running after that license ends but refuses to start after its next restart.
+
+**Management connection.** On Kubernetes, the charts install a management agent, and a team-licensed install connects to CopilotKit's management service by default. The agent sends a heartbeat with version, digest, migration and health information. With a paid license, `openbot.management.enabled: false` on the bundle turns it off. A trial license always reports and cannot turn it off. The companion example sets it to false, which assumes a paid license. [Management documentation](https://github.com/CopilotKit/OpenBot/blob/v1.4.3/docs/managed-upgrades.md)
+
+Other outbound connections are separate switches. Product telemetry on self-hosted servers is opt-in. The server checks GitHub daily for a newer release unless `OPENBOT_UPDATE_CHECK=off`. It reads model capability data from models.dev unless `OPENBOT_MODEL_CAPABILITIES_URL` points to a mirror or is `off`. User-submitted bug reports can be disabled with `OPENBOT_BUG_REPORTS=off`. Turning off update checks does not remove the need to track security releases; move that check to whatever process the organization already uses to import approved images. [Telemetry documentation](https://github.com/CopilotKit/OpenBot/blob/v1.4.3/docs/TELEMETRY.md)
+
+---
+
+## 3. Network, Tenant, and Runtime Isolation
+
+The Helm chart's default computer mode is still `shared`, so that an upgrade does not change an existing release by itself. The chart refuses this mode until the operator acknowledges it. For people using the platform, set `computers.mode: sandbox`, which requires the `kubernetes-sigs/agent-sandbox` controller.
+
+In sandbox mode, each person gets a computer, and a Bot marked as isolated gets one of its own. All of one person's ordinary Bots still share that person's computer. Use an isolated Bot when a task handles data or credentials that the person's other Bots should not see. Each dedicated computer has its own derived token, and idle computers are suspended while their volumes are kept.
+
+The chart also treats these computers differently on the network: only the OpenBot server may connect to a computer, on port 4100. A computer cannot connect to another computer. That policy is on by default in sandbox mode. The broader server policy, `networkPolicy.enabled`, is **off by default**, and every policy depends on a CNI that actually enforces it.
+
+<Diagram
+  name="openbot-enterprise-stack-part-2-self-hosting"
+  alt="Operators reach the OpenBot server, which controls isolated agent computers and connects to self-hosted data services. Model calls pass through an LLM Gateway with PII masking, browsers use an egress proxy, and direct outbound access is blocked."
+  title="Self-hosted OpenBot with isolated computers and a central LLM Gateway"
+/>
+
+_Part 2 adds the self-hosting zones to the Agent Plane and implements the LLM Gateway in the Gateway, Decision & Policy Plane._
+
+**Tenants.** OpenBot organizations are also Intelligence organizations. The example sets the organization authority to `local`, keeping one organization for the company. If two business units or a test and a production environment need a hard boundary, run separate releases with separate namespaces, databases, secrets and gateway keys. The bundle documentation itself notes that each bundle needs its own namespace because some of its secret names are fixed.
+
+**Runtime.** Without further configuration, computers are ordinary containers sharing the host kernel. On Docker, `COMPUTER_RUNTIME=runsc` runs them under gVisor. On Kubernetes, the optional overlay sets `computers.runtimeClassName: gvisor` and enables Chromium's own sandbox. The cluster must already provide that RuntimeClass. Upstream also documents a node setting: gVisor's `runsc` needs `allow-suid = "true"` for the in-computer package installation command to work.
+
+**Docker's supervisor.** The supervisor controls containers through the Docker socket. Upstream keeps it on a control network shared only with the server. Treat access to that socket as host-level access, and do not publish the supervisor on a shared network. This is another reason to prefer Kubernetes for a team deployment.
+
+Cap consumption as well. The companion values set example limits per person and per organization with `computers.limits`, and the local supervisor limits each computer's memory. These numbers are illustrations; size them for the browsers and workloads you run.
+
+---
+
+## 4. Egress Control
+
+An agent with a browser and a shell can send data anywhere the network lets it connect. There are three layers to configure.
+
+1. **OpenBot's application filter.** Each computer runs a local filtering proxy. An administrator sets the policy under **Admin > Computers > Network**, with modes including `allowlist_only` and `deny_all`. Until a policy arrives, the filter refuses connections. Start with an allowlist.
+2. **An upstream egress proxy.** `EGRESS_PROXY_DEFAULT` chains that filter to a central proxy; `EGRESS_PROXY_<BOT_ID>` selects one for a specific Bot. Do not overwrite `HTTP_PROXY` or `HTTPS_PROXY` to do this, because the computer uses those variables for its own filter. The companion example uses Squid with a default-deny domain list.
+3. **The infrastructure boundary.** Upstream documentation notes that a process ignoring proxy variables is not stopped by the in-computer filter. Kubernetes policy and the enterprise firewall have to close that path.
+
+The third layer needs particular attention. Even with `networkPolicy.enabled: true`, the v1.4.3 chart allows the server and the computers to reach public HTTP and HTTPS addresses. It blocks private ranges, including the cloud metadata range, but it does not restrict public traffic to approved destinations. Standard Kubernetes NetworkPolicies are additive: adding another policy grants more access and cannot remove access that an existing policy allows. [Kubernetes Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
+
+Therefore, add a perimeter rule outside the chart, using the enterprise firewall or a CNI with explicit deny rules:
+
+| Source               | Permitted outbound traffic                                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Agent computers      | Cluster DNS and the browser egress proxy                                                                                    |
+| Browser egress proxy | Approved domains over HTTPS                                                                                                 |
+| OpenBot server       | Its database, Intelligence, computers, Kubernetes API, LLM Gateway, and approved identity-provider or integration endpoints |
+| LLM Gateway          | Its database, the redaction service, and approved model servers                                                             |
+
+Restrict DNS to the cluster resolver with `networkPolicy.dnsTo` and `networkPolicy.computerDnsTo`, because DNS queries can themselves carry data out. The companion gateway namespace also starts with a default-deny policy and allows only the OpenBot server and the Intelligence Learning agent to reach the LLM Gateway.
+
+Browser access and tool access remain separate. Browsers go through the egress proxy. MCP tools will go through the MCP Gateway in Part 4. Model requests go through the LLM Gateway.
+
+---
+
+## 5. Secrets
+
+The main change to secret handling is that **OpenBot no longer holds the model provider's credential**. The LLM Gateway holds the provider or model-server key. OpenBot receives a virtual key that is valid only at that gateway.
+
+Keep the remaining secrets in the organization's secret manager or in Kubernetes Secrets created outside version control. The Helm chart accepts `secrets.existingSecret` and supports External Secrets. On a first install, the chart can generate `KEY_ENCRYPTION_KEY`, which encrypts OpenBot's credential vault. Back up that key separately: a restored database cannot decrypt its credentials without it. LiteLLM similarly uses `LITELLM_SALT_KEY` to encrypt stored credentials.
+
+Two OpenBot behaviors matter when checking which key is actually used. An administrator can store a Model credential in **Admin > Vault**, and that credential takes precedence over the one in configuration. Personal AI connections, when enabled with `OPENBOT_PERSONAL_AI`, let each person connect their own model access. Leave personal AI disabled, which is its default on a self-hosted deployment, and make sure any vault credential is also a gateway key.
+
+Connector credentials should stay in OpenBot's vault and be referenced by identifier. Do not pass them into computer environments. The dedicated LangGraph engine never receives the deployment's model key: it calls the OpenBot server's internal model route with its own token.
+
+---
+
+## 6. Routing Model Traffic through the LLM Gateway
+
+### Connecting OpenBot
+
+Set the provider, model alias and base URL in the bundle values:
+
+```yaml
+openbot:
+  config:
+    model:
+      provider: openai
+      name: enterprise-default
+      openaiBaseUrl: http://llm-gateway.ai-gateway.svc.cluster.local:4000/v1
+```
+
+These map to `BOT_PROVIDER`, `BOT_MODEL` and `OPENAI_BASE_URL`. OpenBot sends the model name unchanged, so `enterprise-default` is an alias defined at the gateway. Built-in Bots use Chat Completions, or the Responses API for certain models; `COPILOTKIT_OPENAI_API` can select one of them. Whichever model sits behind the alias must support tool calling, otherwise a Bot cannot drive its computer. [OpenBot configuration](https://github.com/CopilotKit/OpenBot/blob/v1.4.3/docs/configuration.md#openai-compatible-endpoints)
+
+Inventory the other model paths before calling the setup complete:
+
+| Path                                         | What to do                                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Built-in Bots and OpenBot's LangGraph engine | Point the deployment at the LLM Gateway                                                           |
+| Personal AI connections                      | Leave disabled                                                                                    |
+| Custom agents connected over AG-UI           | Configure each agent to use the gateway; an agent can bring its own model                         |
+| Intelligence Learning                        | The example sets `LEARNING_AGENT_MODEL_BASE_URL`; verify this path before enabling Learning       |
+| Intelligence memory embeddings               | Keep the in-cluster embeddings server, or point an external endpoint at an approved gateway route |
+| Dictation                                    | Configure `TRANSCRIPTION_BASE_URL` separately, or leave dictation disabled                        |
+| Live voice                                   | Leave disabled: microphone audio travels directly between the browser and the voice provider      |
+
+### Choosing a gateway
+
+The gateway is an architectural role. Several products can fill it:
+
+| Product                                                                | Consideration for this design                                                                                    |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| [LiteLLM](https://docs.litellm.ai/docs/proxy/docker_quick_start)       | Self-hosted proxy; OpenBot lists it in its provider picker                                                       |
+| [Envoy AI Gateway](https://aigateway.envoyproxy.io/docs/capabilities/) | Now documented as Agent Router; a candidate for teams already operating Envoy on Kubernetes                      |
+| [Kong AI Gateway](https://developer.konghq.com/ai-gateway/)            | A candidate for organizations already using Kong; its AI PII Sanitizer is an Enterprise plugin                   |
+| [Cloudflare AI Gateway](https://developers.cloudflare.com/ai-gateway/) | Managed service with analytics, rate limiting, caching and fallbacks; traffic passes through an external service |
+| [Portkey AI Gateway](https://github.com/Portkey-AI/gateway)            | Open-source gateway with routing, retries, fallbacks and guardrails                                              |
+
+The companion repository uses LiteLLM as its reference implementation because it can run entirely inside the perimeter and provides the controls below in one proxy. This is a design choice, not a performance comparison. Some LiteLLM features, such as its documented key-regeneration endpoint, require an Enterprise license.
+
+### The controls on each request
+
+- **Authentication.** Require a gateway key on every request. Keep the master key for administration and issue virtual keys to applications. Virtual keys and spend tracking need a database.
+- **Model allowlist.** Define only approved models at the gateway, and list the permitted aliases on each virtual key. Enable OpenBot's **Only allowed models** setting as well, so its own picker and the gateway agree.
+- **Quotas and budgets.** Set requests per minute, tokens per minute, a spending budget, a reset period and an expiration on each key. Give separate deployments or custom agents separate keys.
+- **PII redaction.** Run a Presidio guardrail before the model call, with `default_on: true` so the caller does not have to request it. The example masks email addresses, phone numbers and names, and blocks credit card numbers. It also applies masking to output. The configured Presidio language is English; test and adapt detection for every language your users write.
+- **Prompt and response logging.** Record metadata by default. Set `turn_off_message_logging: true` and keep `store_prompts_in_spend_logs: false`. LiteLLM documents exceptions to message redaction, including error messages that quote a request, so inspect the logs with synthetic data. If content must be retained for an investigation, store only the approved, redacted content in a restricted location with a defined retention period.
+- **Fallback.** If the primary model fails, route only to another approved model with the same data classification. The example keeps both models on internal servers. It defines no content-policy fallback, and the virtual key must also be allowed to call the fallback model.
+
+Redaction is a filter, not a guarantee. It can miss identifiers, especially in images or attachments. Include a test in which the redaction service is stopped and confirm that the request is refused rather than forwarded unchanged. Repeat the tests for streaming responses and tool calls.
+
+If the gateway itself is unavailable, calls should fail. A direct route kept for emergencies would bypass every control above.
+
+---
+
+## 7. How This Fits into the Part 1 Architecture
+
+In the 4+1 model, the operator still enters through the **Human & Client Plane**. The **Agent Plane** now has a defined runtime boundary: the OpenBot server, per-user computers and self-hosted state. The **Gateway, Decision & Policy Plane** gains its first implemented component, the LLM Gateway. The **Endpoints & Target Systems Plane** contains only approved model services on this path.
+
+One gap remains relative to the reference architecture. This stage's LLM Gateway authenticates the caller and enforces its own model list and limits. It does not yet send model requests to the central Approval Service or Policy Engine. Its virtual key also identifies a deployment or an agent, not necessarily the person behind a request. Part 3 introduces user identity and delegated permissions, which is the basis for narrowing that gap. Gateway metadata will join the cross-cutting audit rail in Part 6. Blocking a virtual key already stops new model calls made with that key; the coordinated kill switch across all planes also comes in Part 6.
+
+---
+
+## 8. Upstream Pull Requests and the Companion Repository
+
+Connecting OpenBot to an OpenAI-compatible gateway works with existing configuration, so this part requires no patch to OpenBot.
+
+| Change                                                                                                                                        | Where it belongs                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Compose overlay, Helm values, gateway workloads, model aliases, redaction and egress rules                                                    | Companion repository                                                               |
+| Gateway selection, license decisions, budgets and retention settings                                                                          | Companion repository and the operator's own deployment records                     |
+| A single enforced setting that sends every model path, including background Learning and supplementary features, through one approved gateway | Proposed upstream pull request, if testing shows a path cannot be configured today |
+| Helm options that restrict public egress to approved destinations without a second firewall layer                                             | Proposed upstream pull request                                                     |
+| Propagating the user identity and correlation identifiers on model calls without forwarding raw user tokens                                   | Proposed upstream pull request, to be examined in Part 3                           |
+
+These are proposals; no upstream pull request has been opened for this part. They are useful to other operators of OpenBot and belong in the core if accepted. The deployment-specific choices do not. If a required change is declined upstream, the fallback remains the thin patch set described in Part 1.
+
+---
+
+## 9. Checks before Admitting Users
+
+1. Confirm that the running images match the pinned digests and that Intelligence is the self-hosted deployment.
+2. Start a computer as two different users and confirm that one cannot connect to the other's computer or to the database.
+3. Open an approved website from a computer, then confirm that an unapproved website and a direct outbound connection both fail.
+4. Send a model request without a key, with a valid key, and with a model outside the allowlist.
+5. Send synthetic personal data and confirm that neither the model server nor the gateway logs receive it unchanged.
+6. Stop the redaction service, then the primary model, and observe whether requests are refused or moved only to the approved fallback.
+
+---
+
+## 10. What's Next
+
+Part 3 adds **single sign-on with Keycloak or Active Directory and scoped delegation**. It follows a request from the user to an agent, from that agent to a sub-agent, and from there to an MCP server, carrying only the permissions that all of them share.
+
+[Previous: Part 1 — Series Introduction](https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-1-intro)
+
+---
+
+## References
+
+1. OpenBot Enterprise Stack, Part 1: https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-1-intro
+2. Enterprise Agentic AI Reference Architecture: https://muhammedalidogan.com/blog/enterprise-agentic-ai-reference-architecture
+3. OpenBot deployment: https://github.com/CopilotKit/OpenBot/blob/v1.4.3/docs/deployment.md
+4. OpenBot configuration: https://github.com/CopilotKit/OpenBot/blob/v1.4.3/docs/configuration.md
+5. OpenBot architecture: https://github.com/CopilotKit/OpenBot/blob/v1.4.3/docs/architecture.md
+6. OpenBot v1.4.3 release and Helm charts: https://github.com/CopilotKit/OpenBot/releases/tag/v1.4.3
+7. OpenBot telemetry: https://github.com/CopilotKit/OpenBot/blob/v1.4.3/docs/TELEMETRY.md
+8. Kubernetes Network Policies: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+9. LiteLLM virtual keys: https://docs.litellm.ai/docs/proxy/virtual_keys
+10. LiteLLM Presidio PII masking: https://docs.litellm.ai/docs/tutorials/presidio_pii_masking
+11. LiteLLM logging: https://docs.litellm.ai/docs/proxy/logging
+12. LiteLLM reliability and fallbacks: https://docs.litellm.ai/docs/proxy/reliability
+13. Agent Router, formerly Envoy AI Gateway: https://aigateway.envoyproxy.io/docs/capabilities/
+14. Kong AI Gateway: https://developer.konghq.com/ai-gateway/
+15. Cloudflare AI Gateway: https://developers.cloudflare.com/ai-gateway/
+16. Portkey AI Gateway: https://github.com/Portkey-AI/gateway
+17. Companion repository, OpenBotEnterpriseStack: https://github.com/madogan/OpenBotEnterpriseStack
