@@ -1,0 +1,270 @@
+---
+title: 'Enterprise Identity for OpenBot: SSO and Scoped Delegation with Keycloak (Part 3)'
+description: >-
+  Part 3 of the OpenBot Enterprise Stack series: connecting enterprise identities through Keycloak and Active Directory, and exchanging short-lived, audience-restricted tokens from the user to an agent, a sub-agent, and an MCP server.
+date: '2027-01-01'
+tags:
+  - SRE
+  - AIOps
+  - Platform Engineering
+  - MCP
+  - AI Security
+  - OpenBot
+  - Reference Architecture
+locale: en
+---
+
+_Series: From Chatbots to Digital Staff — Part 3 of 6 (Enterprise Identity & Multi-Agent Delegation)_
+
+In [Part 1](https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-1-intro), I described how [OpenBot](https://open.bot), the open-source workspace for AI coworkers from CopilotKit, can sit at the center of the [Enterprise Agentic AI Reference Architecture](https://muhammedalidogan.com/blog/enterprise-agentic-ai-reference-architecture). [Part 2](https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-2-self-hosting-llm-gateway) placed the deployment inside the enterprise perimeter and routed model calls through a central LLM Gateway. The gateway's virtual key identifies a deployment or an agent, but not necessarily the person who started the request.
+
+This part adds that person. It follows one request from the user to OpenBot, from OpenBot to Agent A, from Agent A to a sub-agent, Agent B, and from Agent B to an MCP server. Each step obtains a new token with fewer permissions. The details refer to OpenBot **v1.4.3** and Keycloak **26.8.4**. The accompanying configuration is in [OpenBotEnterpriseStack](https://github.com/madogan/OpenBotEnterpriseStack/tree/main/identity/keycloak). It is an example: the validation demo runs offline, but the realm import and the complete chain have not been run end to end here.
+
+---
+
+## 1. Connecting Enterprise Identities
+
+OpenBot registers SAML and OpenID Connect providers while the deployment runs, under **Admin → Identity providers**, and routes sign-in by email domain. Add every endpoint origin in the provider's discovery document to `TRUSTED_ORIGINS`; otherwise OpenBot refuses the registration. The provider's client secret and SAML signing material are encrypted with `KEY_ENCRYPTION_KEY`. OpenBot can connect directly to a corporate identity provider, or several corporate identity sources can meet in Keycloak, which then presents one provider to OpenBot. This part uses the second arrangement. [OpenBot configuration](https://github.com/CopilotKit/OpenBot/blob/v1.4.3/docs/configuration.md)
+
+Keycloak supports two ways to use an existing enterprise directory.
+
+**AD/LDAP user federation.** Keycloak reads users directly from Active Directory or another LDAP directory and maps their attributes into its user model. The [example realm](https://github.com/madogan/OpenBotEnterpriseStack/blob/main/identity/keycloak/openbot-enterprise-realm.json) connects over LDAPS to two domain controllers of the same fictional directory. Both the provider and its group mapper are read-only. A directory group, `ai-users`, maps to a Keycloak group that grants access to the agent platform and read access to a document service. The Microsoft Active Directory account mapper also carries the directory account state, such as whether the account is disabled. [Keycloak LDAP and Active Directory](https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/user-federation/ldap.adoc)
+
+**SAML or OIDC identity brokering.** If the organization already authenticates users through ADFS or another corporate provider, Keycloak redirects the user there and validates the returned assertion or token. Keycloak then links that external identity to a local user and issues its own token to the application. The example realm contains one SAML and one OIDC broker, both disabled until an operator supplies the upstream configuration. [Keycloak identity brokering](https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/identity-broker/overview.adoc)
+
+| Arrangement | Use it when | What to verify |
+| --- | --- | --- |
+| Direct AD/LDAP federation | Keycloak performs the user's sign-in against the directory | LDAPS trust, a read-only bind account, group mappings, and disabled accounts |
+| SAML broker | An existing federation service already signs users in | Issuer entity ID, assertion and response signatures, and certificate rotation |
+| OIDC broker | An existing provider issues OpenID Connect tokens | Issuer, signing keys, client credentials, and PKCE |
+
+The example brokers do not automatically trust email addresses and do not store upstream tokens. Decide how accounts are linked before enabling either broker, particularly when the same person also exists in the LDAP directory. A user who signs in through a broker also needs an explicit permission mapping; that user does not inherit the LDAP group's permissions.
+
+Signing in establishes who the user is. It does not decide which tools an agent may call for that user.
+
+---
+
+## 2. Three Identities in One Request
+
+Part 1 separated three identities, and this part keeps them separate:
+
+- **The human principal** is the person who signed in. In the tokens below, the `sub` claim identifies this person throughout the chain.
+- **The agent identity** belongs to Agent A or Agent B. Each agent has its own confidential Keycloak client and, for the preview delegation flow, its own service account.
+- **The service identity** is the credential an MCP server uses to reach its target system. It remains limited to that service.
+
+An agent does not inherit every permission of the user. A call is allowed only when the user is permitted, the agent is permitted, the policy engine allows it, and the target system's access control allows it. Scheduled jobs should run under a registered job identity with an accountable owner rather than fabricating a human principal.
+
+Test these distinctions during offboarding as well. Disabling a directory account prevents future authentication according to the federation and cache settings, but an access token already issued can remain valid until it expires. Receivers that need faster rejection must also check revocation or session state.
+
+---
+
+## 3. Delegation and Impersonation
+
+[RFC 8693](https://www.rfc-editor.org/rfc/rfc8693.html) defines OAuth 2.0 Token Exchange. A client sends a token request with `grant_type=urn:ietf:params:oauth:grant-type:token-exchange`. The required `subject_token` represents the party on whose behalf the request is made. An optional `actor_token` represents the party acting for that subject.
+
+The RFC distinguishes two semantics:
+
+- **Impersonation.** The acting party receives a token and appears to the receiver as the subject, within the rights of that token. The receiver cannot necessarily tell that another party is acting.
+- **Delegation.** The acting party retains its own identity. The token identifies both the subject and the actor.
+
+For a JWT, delegation can be expressed with the `act` (actor) claim. Nested `act` claims record earlier actors: the outermost one is the current actor, and the earliest is the most deeply nested. The token below is the target representation for the final call to the MCP server. It is illustrative; the next sections explain what Keycloak issues today.
+
+```json
+{
+  "iss": "https://sso.example.com/realms/openbot-enterprise",
+  "sub": "user-123",
+  "aud": "https://mcp.example.com/mcp",
+  "scope": "documents.read",
+  "azp": "agent-b",
+  "act": {
+    "sub": "workload-agent-b",
+    "client_id": "agent-b",
+    "act": {
+      "sub": "workload-agent-a",
+      "client_id": "agent-a"
+    }
+  }
+}
+```
+
+RFC 8693 makes an important distinction for authorization. A receiver uses the token's top-level claims and the current actor for access control. Earlier nested actors are informational history. Record that history for auditing, but do not grant access because a trusted agent appears somewhere in it.
+
+The RFC also defines `may_act`, which states that a party is allowed to become an actor for the subject. `may_act` authorizes a future exchange; `act` records an exchange that has occurred.
+
+Use delegation for interactive requests. Forwarding the user's original token to every agent makes the services along the path indistinguishable from the user and gives each of them whatever access that token carries.
+
+---
+
+## 4. Exchanging the Token at Every Hop
+
+The example starts with a user who may read documents, read inventory, and write tickets. The user asks for a summary of a document.
+
+| Token | Requesting client | Intended receiver (`aud`) | Scopes | Configured lifespan |
+| --- | --- | --- | --- | ---: |
+| Initial user token | `openbot`, through user sign-in | Retained by OpenBot | `documents.read inventory.read tickets.write` | 300 seconds |
+| First exchange | `openbot` | `agent-a` | `documents.read inventory.read` | 300 seconds |
+| Second exchange | `agent-a` | `agent-b` | `documents.read` | 180 seconds |
+| Third exchange | `agent-b` | MCP server | `documents.read` | 120 seconds |
+
+The numbers in the table are example settings, not protocol requirements. In the companion realm, the lifespan is configured on the client that requests each token: 300 seconds for OpenBot, 180 seconds for Agent A, and 120 seconds for Agent B. Later exchanges are also capped by the earlier token's expiration.
+
+The companion realm attaches Agent A's audience directly to the OpenBot client, so the initial login token also carries that audience. OpenBot must keep the initial token on its server. If Agent A needs to distinguish the initial token from the first exchanged token cryptographically, add that distinction to the integration before production; the receiver's audience check alone does not provide it.
+
+<Diagram
+  name="openbot-enterprise-stack-part-3-identity"
+  alt="A user signs in through Keycloak, connected to Active Directory or a SAML or OIDC provider. OpenBot exchanges tokens for Agent A, Agent A for Agent B, and Agent B for an MCP server, narrowing scopes. Agent and MCP audit events are recorded, and forwarding the original user token is rejected."
+  title="Enterprise sign-in and token exchange along an agent delegation chain"
+/>
+
+_Part 3 adds enterprise identity and per-hop token exchange to the Human & Client Plane and the Agent Plane._
+
+Agent A receives the first token, verifies it, and exchanges it before calling Agent B. Agent B does the same before calling the MCP server:
+
+```bash
+curl --config /run/secrets/agent-b-curl.conf \
+  --request POST https://sso.example.com/realms/openbot-enterprise/protocol/openid-connect/token \
+  --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:token-exchange' \
+  --data-urlencode "subject_token=$AGENT_B_INCOMING_TOKEN" \
+  --data-urlencode 'subject_token_type=urn:ietf:params:oauth:token-type:access_token' \
+  --data-urlencode 'requested_token_type=urn:ietf:params:oauth:token-type:access_token' \
+  --data-urlencode 'audience=https://mcp.example.com/mcp' \
+  --data-urlencode 'scope=documents.read'
+```
+
+The curl configuration file supplies Agent B's client authentication. Each service performs only its own exchange and holds only its own credential. If an exchange fails, the request stops. Sending the incoming token onward as a fallback would remove the boundary the exchange was meant to create. The [companion requests](https://github.com/madogan/OpenBotEnterpriseStack/blob/main/identity/keycloak/token-exchange.http) include all three exchanges.
+
+### Audience and scope
+
+RFC 8693 provides `audience`, a logical name for the target service, and `resource`, a URI identifying the target. `scope` describes the access requested. The RFC recommends requesting a narrow set of targets. In this design, every receiver accepts exactly one audience: itself. A token issued for Agent B is therefore rejected by the MCP server even while its signature is valid and it has not expired.
+
+RFC 8693 allows the authorization server to apply policy when deciding what to issue. The requirement that permissions only decrease along this chain is a policy of this architecture, and it has to be enforced explicitly.
+
+Every receiver should verify the signature with a key from the trusted issuer, then check the issuer, expiration, audience, requesting client and scopes. An ID token is not an access token for an API. The [companion validator](https://github.com/madogan/OpenBotEnterpriseStack/blob/main/identity/keycloak/validate_delegation.py) implements these checks and can compare a new token with the previous hop to detect a changed subject, an added scope, or a later expiration.
+
+### Lifetime and revocation
+
+Short-lived tokens reduce the time during which a stolen token is useful. They do not make a bearer token single-use. RFC 8693 notes that an exchange does not itself invalidate the subject token, and that propagating revocation is specific to the implementation.
+
+Keycloak caps an exchanged access token's expiration at the expiration of its subject token by default. Leave that behavior enabled. Its documentation also says that revoking one access token does not revoke the access tokens obtained by exchanging it. Refresh tokens have different behavior, and Keycloak recommends performing a new exchange with a fresh subject token instead of requesting refresh tokens. The example does not enable refresh-token issuance for exchanges. [Keycloak token exchange](https://www.keycloak.org/securing-apps/token-exchange)
+
+---
+
+## 5. What Keycloak Supports Today
+
+Keycloak introduced supported **Standard Token Exchange** in **26.2**. In the documentation for **26.8.4**, Standard Token Exchange V2 is fully supported and enabled by default. The older Legacy Token Exchange V1 is a deprecated preview feature and is disabled by default. [Standard Token Exchange announcement](https://www.keycloak.org/2025/05/standard-token-exchange-kc-26-2)
+
+For each client that sends exchange requests, an administrator enables **Standard token exchange**. That client must be confidential and must authenticate to the token endpoint. The subject token must name the requesting client in its `aud` claim, except when a client exchanges a token that was issued to itself. This gives the chain its basic authorization: OpenBot can obtain a token for Agent A, Agent A can exchange that token for Agent B, and Agent B can exchange the next one for the MCP server.
+
+Standard Token Exchange V2 does not use fine-grained admin permissions for these exchanges. The legacy V1 implementation uses separate `token-exchange` permissions through fine-grained admin permissions V1. Do not copy those legacy permissions into a V2 design expecting them to restrict V2.
+
+Two default behaviors need configuration:
+
+- **Scopes can increase.** By default, Keycloak can issue scopes or audiences that were absent from the subject token. The `scope` parameter adds optional scopes of the requesting client to its default scopes. Apply the `downscope-assertion-grant-enforcer` client policy to restrict exchanges to scopes already present in the subject token. The example applies that policy to every token exchange and keeps business scopes optional, so each request names the scopes it needs.
+- **Audience filtering is separate.** The `audience` parameter filters audiences already available through the requesting client's configuration; it does not add a new audience. The example gives each requesting client an audience mapper for only its next receiver.
+
+The supported standard exchange identifies the requesting client through `azp`, but it does not build the nested `act` chain shown above. Keycloak 26.8.4 documents **Token Exchange Delegation** separately. It is a **preview** feature, disabled by default, and requires both `token-exchange-delegation` and `parameterized-scopes`.
+
+In that preview flow, the login client requires consent and requests a scope such as `delegation:client:agent-a`. The actor needs a delegation permission through fine-grained admin permissions V2. After the user consents, the token contains `may_act`. The agent then sends the user's token together with its own service-account token as `actor_token`, and receives a token containing `act`.
+
+The documented delegation request requires a subject token with `may_act`, and the resulting token contains `act`. Standard exchange rejects subject tokens containing either claim. The documentation also limits a delegation scope to one actor value per request. I would therefore not assume that enabling this preview feature implements the entire multi-hop chain.
+
+For a deployment that needs supported Keycloak features today, use standard exchange and reconstruct the chain from audit events. If every receiver must see a signed nested actor history, evaluate the preview feature in isolation or use a security token service that implements the required RFC 8693 behavior. Record that choice as an explicit gap rather than adding actor headers that downstream services trust without verification.
+
+---
+
+## 6. Relationship to MCP Authorization
+
+The [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), version 2026-07-28, defines how an MCP client obtains and presents a token to an MCP server over HTTP. Authorization is optional in MCP, and HTTP implementations that support it should follow this specification. It is based on OAuth 2.1, which the MCP specification references as an IETF draft.
+
+The final exchange in this part meets three parts of that specification:
+
+1. **Protected resource discovery.** MCP servers must implement [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html), and MCP clients must use protected resource metadata to discover the authorization server. A 401 response can point to that metadata through `WWW-Authenticate`. The metadata names the resource and its authorization servers; the client checks that the returned `resource` matches the resource it intended to access.
+2. **Resource indicators.** MCP clients must implement [RFC 8707](https://www.rfc-editor.org/rfc/rfc8707.html) and include the `resource` parameter in authorization and token requests. Its value identifies the MCP server by its canonical URI, for example `https://mcp.example.com/mcp`.
+3. **Audience validation.** The MCP server must verify that the access token was issued specifically for it. Invalid or expired tokens receive HTTP 401. MCP security guidance forbids token passthrough to downstream services.
+
+MCP authorization describes the access between an MCP client and an MCP server. RFC 8693 describes how an authorization server can replace one token with another. Combining them is an architectural choice for multi-agent systems; the MCP authorization flow itself does not require the delegation chain described here.
+
+Keycloak introduces a compatibility gap at this point. Its token exchange documentation states that the `resource` parameter is not yet supported. [Keycloak's MCP guide](https://github.com/keycloak/keycloak/blob/26.8.4/docs/guides/securing-apps/mcp-authz-server.adoc) describes general resource-indicator support as experimental and lists Keycloak's conformance with MCP 2026-07-28 as experimental.
+
+The companion realm maps the MCP server's canonical URI by using that URI as the Keycloak client ID of the MCP resource. The final exchange requests `audience=https://mcp.example.com/mcp`, and the MCP server accepts only that value in `aud`. The [example metadata](https://github.com/madogan/OpenBotEnterpriseStack/blob/main/identity/keycloak/protected-resource-metadata.json) advertises the same resource. This binds the resulting token to the intended server, but it does not by itself make a generic MCP client fully conformant: that client still needs to send `resource`. Test the combination with the actual client, or place an authorization component in front of Keycloak that performs a fixed mapping from approved resource URIs to audiences. Never let that component accept an arbitrary resource URI from a model.
+
+In Part 4, the MCP Gateway becomes the entry point for tool traffic. Agent B will then request a token for the MCP Gateway, and the gateway will obtain a separate token for the downstream MCP server after its policy decision.
+
+---
+
+## 7. Logging the Delegation Chain
+
+A token shows the current state of one request. Reconstructing the path requires records from every hop. The example realm enables Keycloak login events and both successful and failed token exchange events, `TOKEN_EXCHANGE` and `TOKEN_EXCHANGE_ERROR`, as well as administrative events.
+
+Each agent and the MCP server should also write an event containing:
+
+- a correlation identifier and trace context created or propagated by the trusted runtime;
+- the issuer and the human subject;
+- the requesting client, the current actor, and any prior actors carried in the signed token;
+- the audience, scopes, token identifier and expiration;
+- the requested tool or operation, the allow or deny decision, and the reason for a denial.
+
+For the supported baseline, the correlation identifier connects the separate `azp` values into one path. Treat that identifier only as audit metadata. A caller-provided correlation value must never establish identity or grant permissions.
+
+Do not log access tokens, refresh tokens, client secrets, or complete token responses. Avoid recording document contents in these events. Send the records to a restricted audit store, and alert on repeated failed exchanges, unexpected audiences, and attempts to request broader scopes. The companion validator writes a metadata-only event. Part 6 connects these events to the cross-cutting audit rail and SIEM.
+
+---
+
+## 8. How This Fits into the Architecture
+
+The user remains in the **Human & Client Plane** and now signs in through enterprise identity. The **Agent Plane** receives a different token at Agent A and Agent B. Keycloak provides the token decisions used by the **Gateway, Decision & Policy Plane**, and the MCP server in the **Endpoints & Target Systems Plane** validates the final token against its own identity.
+
+Two gaps remain. The LLM Gateway from Part 2 still authenticates with virtual keys; carrying the user's identity into model-call policy is a separate integration. The delegated token also does not authorize an individual tool operation by itself. Part 4 adds tool risk tiers, and Part 5 adds approvals for higher-risk operations.
+
+---
+
+## 9. Upstream Pull Requests and the Companion Repository
+
+Enterprise sign-in works with OpenBot's existing runtime registration. The delegation chain needs more integration. OpenBot v1.4.3 documents a Microsoft Entra on-behalf-of exchange for company MCP servers, but that documentation does not describe a general RFC 8693 chain across agents.
+
+| Change | Where it belongs |
+| --- | --- |
+| Realm, LDAP federation, optional brokers, client scopes and audience mappings | Companion repository |
+| Receiver validation and metadata-only audit events for services added by this stack | Companion repository |
+| An extension point that lets OpenBot exchange a signed-in user's token through a configured RFC 8693 endpoint before calling an agent or MCP server | Proposed upstream pull request |
+| Propagating correlation identifiers across agent and sub-agent calls without exposing tokens to the model | Proposed upstream pull request |
+| MCP resource mapping between standard resource indicators and the configured token issuer | Proposed upstream pull request, if testing shows the existing MCP client cannot complete the flow |
+
+These are proposals; no upstream pull request has been opened for this part. Until such an extension exists, a custom agent or an external gateway can implement portions of the chain around OpenBot. The decision and its alternatives are recorded in [ADR 0003](https://github.com/madogan/OpenBotEnterpriseStack/blob/main/docs/adr/0003-identity-delegation-token-exchange.md).
+
+---
+
+## 10. Checks before Admitting Users
+
+1. Sign in with a federated user who belongs to the approved group, a user outside it, and a disabled user. Repeat with each enabled SAML or OIDC broker.
+2. Run the complete chain and inspect the subject, audience, scopes and expiration of each issued token without writing tokens to logs.
+3. Request a broader scope and an unapproved audience, and confirm that the exchange or the receiver rejects both.
+4. Present the initial user token and an intermediate agent token to the MCP server. Confirm that it rejects them.
+5. Stop the token endpoint and confirm that the agent does not forward its incoming token.
+6. Follow one correlation identifier through every service and confirm that the audit records identify the user and each acting service without containing credentials.
+
+---
+
+## 11. What's Next
+
+Part 4 adds the **federated MCP Gateway and tool governance**. It routes MCP traffic through one gateway, classifies tools into risk tiers from T0 to T3, and applies fail-closed policy before a tool call reaches a target system.
+
+[Previous: Part 2 — Self-Hosting, Isolation, and the LLM Gateway](https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-2-self-hosting-llm-gateway) · [Part 1 — Series Introduction](https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-1-intro)
+
+---
+
+## References
+
+1. OpenBot Enterprise Stack, Part 1: https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-1-intro
+2. OpenBot Enterprise Stack, Part 2: https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-2-self-hosting-llm-gateway
+3. OpenBot configuration: https://github.com/CopilotKit/OpenBot/blob/v1.4.3/docs/configuration.md
+4. Keycloak LDAP and Active Directory: https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/user-federation/ldap.adoc
+5. Keycloak identity brokering: https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/identity-broker/overview.adoc
+6. Keycloak token exchange: https://www.keycloak.org/securing-apps/token-exchange
+7. Standard Token Exchange is now officially supported in Keycloak 26.2: https://www.keycloak.org/2025/05/standard-token-exchange-kc-26-2
+8. RFC 8693, OAuth 2.0 Token Exchange: https://www.rfc-editor.org/rfc/rfc8693.html
+9. RFC 8707, Resource Indicators for OAuth 2.0: https://www.rfc-editor.org/rfc/rfc8707.html
+10. RFC 9728, OAuth 2.0 Protected Resource Metadata: https://www.rfc-editor.org/rfc/rfc9728.html
+11. MCP authorization, 2026-07-28: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+12. Keycloak integration with MCP: https://github.com/keycloak/keycloak/blob/26.8.4/docs/guides/securing-apps/mcp-authz-server.adoc
+13. Companion repository, identity configuration: https://github.com/madogan/OpenBotEnterpriseStack/tree/main/identity/keycloak

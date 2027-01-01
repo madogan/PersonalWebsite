@@ -1,0 +1,92 @@
+# Part 3 — enterprise identity and delegated access to an MCP server
+
+direction: down
+
+IDENTITY: "Enterprise Identity" {
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  AD: "Active Directory\nread-only LDAPS federation" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  BROKER: "Corporate identity provider\nSAML or OIDC brokering" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  KC: "Keycloak\nuser identity and token exchange" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  AD -> KC: federation
+  BROKER -> KC: brokering
+}
+
+USER: "User\nenterprise SSO" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+
+OPENBOT: "OpenBot\nuser token: read documents,\nread inventory, write tickets" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+
+AGENTS: "Agent Plane" {
+  label.near: outside-bottom-left
+  style.fill: ${color-bg-sub}
+  style.stroke: ${color-neon}
+  style.stroke-width: 2
+  A: "Agent A\naudience: agent-a\nread documents, read inventory" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  B: "Agent B\naudience: agent-b\nread documents" {
+    style.fill: ${color-bg}
+    style.stroke: ${color-grid}
+    style.stroke-width: 2
+  }
+  A -> B: "exchange 2"
+}
+
+MCP: "MCP server\naudience: https://mcp.example.com/mcp\nread documents" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+
+AUDIT: "Audit\nsubject, actor, audience, scopes, decision\ncommon correlation identifier" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+
+DENY: "Forwarding the original user token\nrejected by the receiver" {
+  style.fill: ${color-bg}
+  style.stroke: ${color-grid}
+  style.stroke-width: 2
+}
+
+
+OPENBOT -> IDENTITY.KC: "sign in" {
+  style.stroke-dash: 5
+}
+USER -> OPENBOT: SSO
+OPENBOT -> AGENTS.A: "exchange 1"
+AGENTS.B -> MCP: "exchange 3"
+AGENTS -> AUDIT: "metadata only" {
+  style.stroke-dash: 5
+}
+MCP -> AUDIT {
+  style.stroke-dash: 5
+}
+OPENBOT -> DENY {
+  style.stroke-dash: 5
+  style.font-color: ${color-muted}
+}

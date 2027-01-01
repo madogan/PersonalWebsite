@@ -3,6 +3,7 @@ const DIAGRAM_WIDE_INLINE = new Set([
   'enterprise-agentic-ref-arch-main',
   'openbot-enterprise-stack-overview',
   'openbot-enterprise-stack-part-2-self-hosting',
+  'openbot-enterprise-stack-part-3-identity',
 ])
 
 export function diagramUsesWideInline(name: string): boolean {
